@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "LabelMakerPro (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "LabelMakerPro (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
