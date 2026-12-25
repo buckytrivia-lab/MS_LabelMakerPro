@@ -31,6 +31,7 @@ namespace LabelMakerPro
             BarcodeKind = default;
         }
 
-        private bool IsTyped(LabelField field) => !IsEmpty(field) && this[field] != Messages.FirstWords(field);
+        /// <summary>The user has typed it. Words that were there at the start don't count.</summary>
+        public bool IsTyped(LabelField field) => !IsEmpty(field) && this[field] != Messages.FirstWords(field);
     }
 }

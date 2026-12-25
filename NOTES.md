@@ -52,7 +52,8 @@
 - Scroll bars stay visible: see the style in Styles.xaml. `ScrollBars` draws them when a smaller window or more content makes them necessary: WinUI alone would wait for the first scrolling.
 
 ### Settings file (AppSettings.cs)
-- `settings.json` in LocalState, beside crash.log. In it: theme, units, last list and sheet, place of the window, own sizes in millimetres.
+- `settings.json` in LocalState, beside crash.log. In it: theme, units, last list and sheet, place of the window, own sizes in millimetres, the move of each sheet, and the number of finished jobs.
+- Deleting an own size also deletes its move.
 - Every change reads the file again, changes one thing and writes it at once, through `settings.json.new`. So two open windows don't undo each other's changes.
 - Damaged file: it is copied to `settings.damaged.json` (over an older copy) and the app starts without settings. If only some own sizes are wrong, those are dropped and the rest is kept.
 - If Windows doesn't let the app read the file, it is not overwritten: changes count until the app closes.
@@ -130,10 +131,24 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Below a width of 980 for the Edit step, the panel is below the fields. The limit grows with the text size of Windows.
 - Fonts: the ten in `LabelFont.Choices` that are installed with all four faces and whose licence bits (fsType) allow them in a PDF.
 - A chosen size counts before the sizes of the other texts: those shrink first, down to 62 %. If it still doesn't fit, the largest size in half points is used and the panel says so. "Automatic" is the size of the design.
-- The first line of an address is bold while Bold is off. Bold makes all lines bold.
+- The two address designs have the parts "First line" and "Other lines" (`LabelDesign.LookParts`), each with its own look. The first line is bold in the design. While neither has a chosen size, both keep the same size.
 - Words on a coloured part: if the user changed the colour of the part and not that of the words, `LabelColours.ReadableOn` takes black or white.
 - Border: 1 mm inside the edge, less on tiny labels, at most 0.4 mm thick.
 - Back to the original look keeps the picture. Its undo works until the next change.
+
+### Print step (PrintView, SheetPreview, LabelJob.cs, TestPage.cs, NoteBar, PdfFile.cs)
+- `LabelJob`: the sheet, the label, the first empty label, how many (1 to 2,000), the move, and with or without outlines. `GetPage` makes each page. Every label is the same for now.
+- The count starts as one full sheet from the first empty label, and stays that when the first label changes. A number that the user typed stays.
+- "2,000", "2.000" and "2 000" are all 2000 in the count box.
+- On the same sheet, everything is still there when the user comes back to this step. The message of the last print or PDF is not. Another sheet starts at label 1.
+- The preview: the page as it is printed, and over it the edges of the labels. The edges stay in place when the printing is moved, so the user sees the move.
+- Arrow keys, Home and End choose the first empty label. For screen readers, the preview is a slider "First empty label".
+- Moves: -10 to 10 mm. A wrong number in any box turns Print and Save as PDF off. Moving a part of a label off the paper is only a warning.
+- Outlines are 0.2 mm and dark grey, exactly on the edge of the label. Off at the start.
+- Test page: the middles of the outer marks are exactly 100 mm apart. The help text is on the page too. Not counted as a finished job.
+- `PdfFile` makes the PDF in memory, writes it beside the target as `<guid>.tmp` and then gives it its name. It looks first if the target is free. After Cancel or an error the empty file from the save window is removed.
+- Windows itself refuses a folder without rights in the save window. The app's own message comes for a file that can't be replaced.
+- Drawing the preview: 0.13 s with 80 labels. An own size with 2,000 tiny labels takes 8 seconds.
 
 ### Picture (LabelImage.cs, PictureMark.cs)
 - PNG, JPG and BMP, by content and not by file name. At most 100 MB and 400 million dots. Files with a missing end are refused, because Windows would show half a picture.
@@ -177,7 +192,8 @@ Without a barcode the price tags, the barcode label and Blank fit everywhere. A 
 
 ### Pages: one drawing, two outputs
 - `PageDrawing` says what is on a page, in millimetres. `PdfPages` makes the PDF from it and `XamlPage` the printed page. Add new kinds of content to both.
-- `PageDrawing.FullSheet` puts one label in every place of a sheet. The Print step will use it.
+- `LabelJob.GetPage` puts the labels on the pages.
+- `PageItem.MustBeWhole` is the place of words, barcodes and pictures: `LabelJob.IsCutBy` compares it with what the printer can reach.
 - Text is Segoe UI unless the user chose another font. PDFsharp finds no fonts by itself, so `LabelFont` has a font resolver, which gets the font files from Windows.
 - `LabelFont` adds up the letter widths from the font. XamlPage turns off kerning and ligatures, because PDFsharp has none. Both start a text at `TextItem.Left`, so centred text is at the same place too.
 - Room between letters: CharacterSpacing in XAML, one letter after the other in the PDF.
@@ -194,8 +210,12 @@ Without a barcode the price tags, the barcode label and Blank fit everywhere. A 
 | File size of the print, A4 / Letter | 0.18 / 0.18 MB | 1.33 / 1.15 MB |
 
 - The print window of Windows puts the page on the paper at its real size and at the corner of the paper. With this printer it does not scale or move it.
-- It uses the paper size and direction that the app asks for, but doesn't show the paper size at the start.
-- "Let the app change my printing preferences" is on by default. If the user turns it off, the paper is the printer's own (Letter on the test PC), also for an A4 sheet. Then `PrintOutcome.IsPaperRight` is false. The next time the window opens, the box is on again.
+- It uses the paper size and direction that the app asks for, and shows the paper size because the app adds that option.
+- **Wrong paper, before printing:** `Warn` sets `WarningText` of the paper size (or of the direction, for a page that lies on its side) each time Windows asks for the pages. The yellow text is below the option at once, also with the box below turned off. Print stays on: an `ErrorText` would turn it off, also for a printer that reports its paper wrong.
+- **Wrong paper, afterwards:** `PrintOutcome.IsPaperRight` is false, and the message names both papers.
+- "Let the app change my printing preferences" is on by default. If the user turns it off, the paper is the printer's own (Letter on the test PC), also for an A4 sheet. Windows remembers it: the box stays off, also after a cancelled print, until a print with the box on.
+- Pages are added one by one with `RunLater`, so the window can be used. From 20 pages on there is a progress bar.
+- "No printer" comes from EnumPrinters, before the print window opens.
 - With Microsoft Print to PDF, PageSize and ImageableRect are the same: the whole paper. Real printers have margins that they can't reach.
 - "Sent" means that Windows took the pages, not that the paper came out.
 
@@ -230,6 +250,20 @@ M3B, 21 different labels on the sheet of 21: the ten designs, the seven language
 | Printed with A against the PDF | 0.085 mm |
 
 All 14 barcodes were read from both. Calculated: 57,800 labels (ten designs, every sheet, with and without empty fields, a picture in each place, sizes from 6 to 96 pt, very long words, Hindi, Arabic and Japanese) without an error. The label needs about 30 ms at most for each keystroke.
+
+M4, through the Print step of the app, offer tag with EAN-13 and outlines, all 4 edges of every label at 600 dpi:
+
+| Sheet | Save as PDF | Printed |
+|-|-|-|
+| A4 21 | 0.016 mm | 0.016 mm |
+| A4 8 | 0.017 mm | 0.017 mm |
+| A4 12 round | 0.016 mm | 0.016 mm |
+| US Letter 30 | 0.001 mm | 0.008 mm |
+| A4 21, moved 2.0 right and 1.0 up | 0.016 mm | 0.016 mm |
+
+- Each of the first four: a full sheet from label 1, from label 5, 1 label at 5, and 40 labels from 5 on 2 to 6 sheets. All barcodes were read from every label, and the places without a label are empty.
+- Test page of the sheet of 8, saved / printed: 0.023 / 0.036 mm.
+- 2,000 labels with a picture (0.2 MB) and a barcode on 250 pages: PDF in about 1 second, 2.2 MB, with the picture in it once. All 2,000 barcodes were read. Printing 250 pages without a picture takes about 50 seconds with Microsoft Print to PDF, and the window can be used meanwhile.
 
 ### Barcodes (Barcode.cs)
 - ZXing.Net only gives the pattern. The bars are drawn as shapes.
@@ -297,6 +331,17 @@ When the designs, `LabelLayout`, `LabelStack`, `LabelFont` or the page code chan
 - [ ] Pictures: PNG, JPG, BMP, a phone picture, transparent parts, very large, damaged, wrong kind, two files. Drop with `DropAsync` only. No copy is left in `LocalState\Pictures` after Remove, New label and a restart.
 - [ ] Hindi, Telugu, Chinese, Japanese, Arabic, Russian and Greek in all three views, and a letter that no font has.
 - [ ] The scroll bars show right after the window gets smaller.
+
+When the Print step, `SheetPrinter`, `PdfFile` or the page code change:
+- [ ] Print and Save as PDF: A4 21, A4 8, a round sheet, Letter 30; from label 1 and 5; 1 label, a full sheet, 40 labels. Edges within 0.3 mm, barcodes read back, nothing on used places.
+- [ ] Moves of two sheets, also after a restart, and in the test page.
+- [ ] Count: empty, 0, letters, 2.5, 2001, 2,000. Moves: empty, letters, 11, -10.5, "0,5".
+- [ ] No stripes, "Used", examples or picture placeholder in a print or PDF.
+- [ ] 2,000 labels with a picture: time, file size, Cancel.
+- [ ] Print window: another paper, Landscape, "Let the app change..." off (turn it on again and print once), Cancel.
+- [ ] A PDF that is open elsewhere, and one that must not be replaced: the old file stays and no .tmp is left.
+- [ ] Show in folder, and `FinishedJobs` in settings.json without the test pages.
+- [ ] Keyboard only: the preview with the arrows, page buttons, and where the focus is after printing and saving.
 
 To test from outside without code in the app: UI Automation in PowerShell. The x:Name of a control is its AutomationId, except for the boxes of My own size, which are found by their name ("Label width, in millimetres"). Take pictures with PrintWindow and flag 2.
 

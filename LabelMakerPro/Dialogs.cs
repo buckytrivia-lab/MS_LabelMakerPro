@@ -18,6 +18,15 @@ namespace LabelMakerPro
             return await ShowInTurnAsync(dialog) == ContentDialogResult.Primary;
         }
 
+        /// <summary>Two ways to go on. The first one is the default.</summary>
+        /// <returns>1 or 2. 0 if the user has cancelled.</returns>
+        public static async Task<int> ChooseAsync(string title, string text, string first, string second)
+        {
+            var dialog = Make(title, text, Messages.Cancel);
+            (dialog.PrimaryButtonText, dialog.SecondaryButtonText, dialog.DefaultButton) = (first, second, ContentDialogButton.Primary);
+            return (int)await ShowInTurnAsync(dialog);
+        }
+
         /// <summary>Says something that the user must not miss.</summary>
         public static async Task TellAsync(string title, string text) =>
             await ShowInTurnAsync(Make(title, text, Messages.Close));

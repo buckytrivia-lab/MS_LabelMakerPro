@@ -83,14 +83,7 @@ namespace LabelMakerPro
             var shapes = new GeometryGroup();
             if (HasLabels)
             {
-                for (var number = 1; number <= sheet.Count; number++)
-                {
-                    var label = sheet.GetLabel(number);
-                    // Half a line inside its place: so labels without a gap have two lines between them.
-                    shapes.Children.Add(Shape(sheet, new(
-                        label.X * scale + 0.5, label.Y * scale + 0.5,
-                        Math.Max(1, label.Width * scale - 1), Math.Max(1, label.Height * scale - 1)), sheet.CornerRadius * scale));
-                }
+                for (var number = 1; number <= sheet.Count; number++) shapes.Children.Add(MakeShape(sheet, number, scale));
             }
             _labels.Data = shapes;
             Canvas.SetLeft(_labels, left);
@@ -104,8 +97,14 @@ namespace LabelMakerPro
             (border.Width, border.Height) = (width, height);
         }
 
-        private static Geometry Shape(LabelSheet sheet, Rect box, double radius)
+        /// <summary>The edge of one label, from the corner of the paper, for a line of one unit.</summary>
+        internal static Geometry MakeShape(LabelSheet sheet, int number, double scale)
         {
+            var label = sheet.GetLabel(number);
+            // Half a line inside its place: so labels without a gap have two lines between them.
+            var box = new Rect(label.X * scale + 0.5, label.Y * scale + 0.5,
+                Math.Max(1, label.Width * scale - 1), Math.Max(1, label.Height * scale - 1));
+            var radius = sheet.CornerRadius * scale;
             if (sheet.Shape == LabelShape.Round)
                 return new EllipseGeometry
                 {

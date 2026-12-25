@@ -6,8 +6,10 @@ namespace LabelMakerPro
     /// <summary>Makes a PDF with vector shapes and real text.</summary>
     public static class PdfPages
     {
-        /// <summary>Writes the pages to the stream and leaves it open.</summary>
-        public static void Save(IEnumerable<PageDrawing> pages, Stream stream)
+        /// <summary>Writes the pages to the stream and leaves it open. It can run in the background.</summary>
+        /// <param name="onPage">Called after each page, with its number.</param>
+        /// <exception cref="OperationCanceledException">The user has cancelled.</exception>
+        public static void Save(IEnumerable<PageDrawing> pages, Stream stream, Action<int>? onPage = null, CancellationToken cancel = default)
         {
             using var document = new PdfDocument();
             // Asks PDF programs to print at the real size. Some don't follow it.
@@ -16,11 +18,13 @@ namespace LabelMakerPro
             var pictures = new Dictionary<LabelImage, XImage>();
             foreach (var drawing in pages)
             {
+                cancel.ThrowIfCancellationRequested();
                 var page = document.AddPage();
                 page.Width = XUnit.FromMillimeter(drawing.Width);
                 page.Height = XUnit.FromMillimeter(drawing.Height);
                 using var graphics = XGraphics.FromPdfPage(page);
                 foreach (var item in drawing.Items) Draw(graphics, item, pictures);
+                onPage?.Invoke(document.PageCount);
             }
             document.Save(stream, closeStream: false);
             foreach (var picture in pictures.Values) picture.Dispose();

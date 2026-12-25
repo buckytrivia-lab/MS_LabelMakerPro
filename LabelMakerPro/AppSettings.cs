@@ -30,6 +30,12 @@ namespace LabelMakerPro
         public string? Window { get; set; }
 
         public List<OwnSize> OwnSizes { get; set; } = [];
+
+        /// <summary>The corrections for the printer, by the Id of the sheet. Use <see cref="SheetMove"/>.</summary>
+        public Dictionary<string, SheetMove>? Moves { get; set; }
+
+        /// <summary>See <see cref="LabelMakerPro.FinishedJobs"/>.</summary>
+        public int FinishedJobs { get; set; }
     }
 
     /// <summary>

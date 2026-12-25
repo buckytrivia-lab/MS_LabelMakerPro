@@ -1,0 +1,91 @@
+namespace LabelMakerPro
+{
+    /// <summary>
+    /// The same label a number of times, on one sheet or more. It makes the pages for the preview, the printer and the
+    /// PDF, so they can't differ. Nothing in it changes, so a PDF can be made from it in the background.
+    /// </summary>
+    /// <param name="Label">What is printed on one label, from its top left corner.</param>
+    /// <param name="First">The first empty label of the first sheet. The labels before it are used already.</param>
+    /// <param name="Count">How many labels, on all sheets together.</param>
+    /// <param name="Move">The correction for the printer.</param>
+    public sealed record LabelJob(LabelSheet Sheet, IReadOnlyList<PageItem> Label, int First, int Count, SheetMove Move, bool HasOutlines)
+    {
+        public const int MostLabels = 2000;
+
+        // In millimetres. Wide enough to cut along, and not black: it stays on the label if the cut is not exact.
+        private const double OutlineWidth = 0.2;
+
+        public int PageCount => (First - 1 + Count + Sheet.Count - 1) / Sheet.Count;
+
+        /// <summary>The first and the last label that are printed on a page.</summary>
+        /// <param name="page">From 1.</param>
+        public (int From, int To) LabelsOn(int page) =>
+            (page == 1 ? First : 1, Math.Min(Sheet.Count, First - 1 + Count - (page - 1) * Sheet.Count));
+
+        /// <param name="page">From 1.</param>
+        public PageDrawing GetPage(int page)
+        {
+            var items = new List<PageItem>();
+            var (from, to) = LabelsOn(page);
+            for (var number = from; number <= to; number++)
+            {
+                var place = Sheet.GetLabel(number, Move.Right, Move.Down);
+                items.AddRange(Label.Select(item => item.Move(place.X, place.Y)));
+                if (HasOutlines) items.Add(Outline(Sheet, place) with { Colour = LabelColours.Outline });
+            }
+            return new(Sheet.PageWidth, Sheet.PageHeight, items);
+        }
+
+        /// <summary>The line around a label, for paper that is cut by hand and for the test page.</summary>
+        public static OutlineItem Outline(LabelSheet sheet, MmRect place) => new(place, sheet.Shape, sheet.CornerRadius, OutlineWidth);
+
+        /// <summary>The correction moves a part of the labels off the paper.</summary>
+        public bool IsOverEdge => Places().Any(place => !IsInside(place, new(0, 0, Sheet.PageWidth, Sheet.PageHeight)));
+
+        /// <summary>Words, a barcode or a picture are where the printer can't print.</summary>
+        /// <param name="printable">The part of the paper that the printer can reach.</param>
+        public bool IsCutBy(MmRect printable)
+        {
+            var parts = Label.Select(item => item.MustBeWhole).OfType<MmRect>().ToList();
+            return Places().Any(place => parts.Any(part => !IsInside(part.Move(place.X, place.Y), printable)));
+        }
+
+        // Every place where a label is printed, once.
+        private IEnumerable<MmRect> Places() => Enumerable.Range(1, Math.Min(PageCount, 2)).SelectMany(page =>
+        {
+            var (from, to) = LabelsOn(page);
+            return Enumerable.Range(from, to - from + 1).Select(number => Sheet.GetLabel(number, Move.Right, Move.Down));
+        });
+
+        // What nobody can see is not an error: sizes in inches are rounded.
+        private static bool IsInside(MmRect box, MmRect room)
+        {
+            const double tolerance = 0.05;
+            return box.X >= room.X - tolerance && box.Y >= room.Y - tolerance
+                && box.Right <= room.Right + tolerance && box.Bottom <= room.Bottom + tolerance;
+        }
+    }
+
+    /// <summary>How far the printing is moved, in millimetres. Kept for each sheet: printers and packets differ.</summary>
+    /// <param name="Right">Negative is to the left.</param>
+    /// <param name="Down">Negative is up.</param>
+    public readonly record struct SheetMove(double Right, double Down)
+    {
+        /// <summary>In both directions.</summary>
+        public const double Most = 10;
+
+        private bool IsRight => Math.Abs(Right) <= Most && Math.Abs(Down) <= Most;
+
+        /// <summary>The move that the user has saved for this sheet.</summary>
+        public static SheetMove Of(LabelSheet sheet) =>
+            AppSettings.Values.Moves?.GetValueOrDefault(sheet.Id) is { IsRight: true } move ? move : default;
+
+        /// <returns>False if it could not be saved. Then it counts until the app closes.</returns>
+        public static bool Save(LabelSheet sheet, SheetMove move) => move == Of(sheet) || AppSettings.Change(data =>
+        {
+            data.Moves ??= [];
+            if (move == default) data.Moves.Remove(sheet.Id);
+            else data.Moves[sheet.Id] = move;
+        });
+    }
+}

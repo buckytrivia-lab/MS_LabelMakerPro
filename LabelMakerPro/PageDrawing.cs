@@ -7,19 +7,7 @@ namespace LabelMakerPro
     /// What is on one page, in millimetres. PdfPages and XamlPage draw the same page from this, so that the PDF, the
     /// printed page and the preview can't differ.
     /// </summary>
-    public sealed record PageDrawing(double Width, double Height, IReadOnlyList<PageItem> Items)
-    {
-        /// <summary>A page with the same label in every place of the sheet.</summary>
-        /// <param name="label">The items of one label, from its top left corner.</param>
-        /// <param name="moveRight">Correction for the printer. Negative moves to the left.</param>
-        /// <param name="moveDown">Correction for the printer. Negative moves up.</param>
-        public static PageDrawing FullSheet(LabelSheet sheet, IReadOnlyList<PageItem> label, double moveRight = 0, double moveDown = 0) =>
-            new(sheet.PageWidth, sheet.PageHeight,
-                (from number in Enumerable.Range(1, sheet.Count)
-                 let place = sheet.GetLabel(number, moveRight, moveDown)
-                 from item in label
-                 select item.Move(place.X, place.Y)).ToList());
-    }
+    public sealed record PageDrawing(double Width, double Height, IReadOnlyList<PageItem> Items);
 
     public readonly record struct MmPoint(double X, double Y);
 
@@ -29,6 +17,9 @@ namespace LabelMakerPro
 
         /// <summary>The same thing at another place.</summary>
         public abstract PageItem Move(double right, double down);
+
+        /// <summary>The place of words, a barcode or a picture. Null for what may be cut off at the edge of the paper.</summary>
+        public virtual MmRect? MustBeWhole => null;
     }
 
     /// <summary>The edge of a label. The middle of the line is exactly on the edge.</summary>
@@ -79,17 +70,38 @@ namespace LabelMakerPro
         };
 
         public override PageItem Move(double right, double down) => this with { X = X + right, Y = Y + down };
+
+        public override MmRect? MustBeWhole
+        {
+            get
+            {
+                var (size, height) = (LabelFont.Millimetres(Size), LabelFont.Height(Text, Face));
+                return new(Left, Y - size * height.Ascent, Width, size * (height.Ascent + height.Descent));
+            }
+        }
     }
 
     /// <summary>The user's picture. The box has the shape of the picture, so nothing is stretched.</summary>
     public sealed record PictureItem(LabelImage Image, MmRect Box) : PageItem
     {
         public override PageItem Move(double right, double down) => this with { Box = Box.Move(right, down) };
+
+        public override MmRect? MustBeWhole => Box;
     }
 
     /// <summary>Filled boxes: the bars of a barcode.</summary>
     public sealed record BarsItem(IReadOnlyList<MmRect> Bars) : PageItem
     {
         public override PageItem Move(double right, double down) => this with { Bars = Bars.Select(bar => bar.Move(right, down)).ToList() };
+
+        public override MmRect? MustBeWhole
+        {
+            get
+            {
+                if (Bars.Count == 0) return null;
+                var (left, top) = (Bars.Min(bar => bar.X), Bars.Min(bar => bar.Y));
+                return new(left, top, Bars.Max(bar => bar.Right) - left, Bars.Max(bar => bar.Bottom) - top);
+            }
+        }
     }
 }

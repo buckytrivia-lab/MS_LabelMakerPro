@@ -66,17 +66,8 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- The Design, Sheet and Edit steps are added here when the page is made. -->
-                    <Grid x:Name="StepPart" Grid.Row="1">
-                        <!-- Only while the app is being made. See FUTURE.md. -->
-                        <TextBlock
-                            x:Name="NotBuiltText"
-                            Margin="24,18"
-                            FontSize="15"
-                            Foreground="{ThemeResource QuietTextBrush}"
-                            Text="{x:Bind local:Messages.NotBuiltYet}"
-                            TextWrapping="Wrap" />
-                    </Grid>
+                    <!-- The four steps are added here when the page is made. -->
+                    <Grid x:Name="StepPart" Grid.Row="1" />
 
                     <Border Grid.Row="2" BorderBrush="{ThemeResource LineBrush}" BorderThickness="0,1,0,0" Background="{ThemeResource PageBrush}">
                         <Grid Margin="24,11" ColumnSpacing="16">
@@ -118,6 +109,39 @@
                                     <FontIcon FontSize="15" Glyph="&#xE72A;" />
                                 </StackPanel>
                             </Button>
+                            <!-- Only in the Print step. -->
+                            <StackPanel
+                                x:Name="PrintButtons"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="12">
+                                <TextBlock
+                                    x:Name="CountText"
+                                    Margin="0,0,4,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="15"
+                                    Foreground="{ThemeResource QuietTextBrush}" />
+                                <Button
+                                    x:Name="SaveButton"
+                                    AutomationProperties.Name="{x:Bind local:Messages.SaveAsPdf}"
+                                    Click="OnSave"
+                                    Style="{StaticResource BackButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon FontSize="17" Glyph="&#xEA90;" />
+                                        <TextBlock Text="{x:Bind local:Messages.SaveAsPdf}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button
+                                    x:Name="PrintButton"
+                                    AutomationProperties.Name="{x:Bind local:Messages.Print}"
+                                    Click="OnPrint"
+                                    Style="{StaticResource NextButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon FontSize="17" Glyph="&#xE749;" />
+                                        <TextBlock Text="{x:Bind local:Messages.Print}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </Grid>

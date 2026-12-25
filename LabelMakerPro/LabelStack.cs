@@ -30,8 +30,7 @@ namespace LabelMakerPro
         public double Gap { get; set; }
     }
 
-    /// <param name="Colour">Null for the colour of the whole part.</param>
-    internal readonly record struct TextLine(string Text, LabelFace Face, Color? Colour = null);
+    internal readonly record struct TextLine(string Text, LabelFace Face);
 
     /// <summary>The widths of a line, added up once: a line is measured many times until its size is found.</summary>
     internal sealed class LineWidths
@@ -73,7 +72,7 @@ namespace LabelMakerPro
 
         public required LabelField Field { get; init; }
 
-        /// <summary>The look of the whole text. Single lines can differ.</summary>
+        /// <summary>The look of the whole text. A line can need other fonts for its letters.</summary>
         public required LabelFace Face { get; init; }
 
         /// <summary>As the user has typed them. Each can break into two.</summary>
@@ -99,6 +98,12 @@ namespace LabelMakerPro
         public required Color Ink { get; init; }
 
         public double Spacing { get; init; }
+
+        /// <summary>
+        /// The text that this one goes on from: the first line of an address. It is as far away as if both were one text,
+        /// and both have the same size unless the user has chosen one.
+        /// </summary>
+        public TextPart? Above { get; set; }
 
         /// <summary>Prices look better a little smaller than in two lines.</summary>
         public bool PrefersOneLine { get; init; }
@@ -290,6 +295,15 @@ namespace LabelMakerPro
                 drafts[part] = draft;
             }
 
+            // The room above a part.
+            double Gap(StackPart part, int index)
+            {
+                if (index == 0) return 0;
+                if (part is not TextPart { Above: { } above } || !drafts.TryGetValue(above, out var before)) return part.Gap * scale;
+                var draft = drafts[part];
+                return LabelFont.Millimetres(draft.Size) * Math.Max(0, draft.LineStep - draft.Ascent - before.Part.Height.Descent);
+            }
+
             double Height(StackPart part) => part switch
             {
                 TextPart => drafts[part].Height(drafts[part].Counts.Sum()),
@@ -300,7 +314,7 @@ namespace LabelMakerPro
             double top;
             while (true)
             {
-                var height = parts.Select((part, index) => Height(part) + (index > 0 ? part.Gap * scale : 0)).Sum();
+                var height = parts.Select((part, index) => Height(part) + Gap(part, index)).Sum();
                 if (height > region.Box.Height + 1e-6) return null;
 
                 top = region.Box.Y + (region.Box.Height - height) / 2;
@@ -309,7 +323,7 @@ namespace LabelMakerPro
                 for (var index = 0; index < parts.Count; index++)
                 {
                     var part = parts[index];
-                    if (index > 0) y += part.Gap * scale;
+                    y += Gap(part, index);
                     var bottom = y + Height(part);
                     var (left, right) = region.Between(y, bottom);
                     y = bottom;
@@ -317,13 +331,30 @@ namespace LabelMakerPro
                     if (part is not TextPart) continue;
 
                     if (Break(drafts[part], right - left, side, region.IsRound, scale, most, tooLong) is not { } changed) return null;
-                    if (!changed) continue;
+                    if (!changed && !MakeOneSize(drafts)) continue;
                     isChanged = true;
                     break;
                 }
                 if (!isChanged) break;
             }
-            return Draw(region, side, parts, drafts, scale, top, Height, tooLong);
+            return Draw(region, side, parts, drafts, top, Gap, Height, tooLong);
+        }
+
+        /// <summary>Makes a text and the one above it the same size, if they belong together.</summary>
+        /// <returns>True if one of them has changed.</returns>
+        private static bool MakeOneSize(Dictionary<StackPart, Draft> drafts)
+        {
+            var isChanged = false;
+            foreach (var draft in drafts.Values)
+            {
+                if (draft.Part is not { Wanted: null, Above: { Wanted: null } above } || !drafts.TryGetValue(above, out var before)
+                    || draft.Size == before.Size) continue;
+                var larger = draft.Size > before.Size ? draft : before;
+                larger.Size = Math.Min(draft.Size, before.Size);
+                larger.Counts = [.. larger.Counts.Select(_ => 1)];
+                isChanged = true;
+            }
+            return isChanged;
         }
 
         /// <returns>True if the text needs another height now. Null if everything has to get smaller first.</returns>
@@ -372,8 +403,8 @@ namespace LabelMakerPro
         }
 
         private static StackResult Draw(
-            Region region, TextSide side, List<StackPart> parts, Dictionary<StackPart, Draft> drafts, double scale, double top,
-            Func<StackPart, double> getHeight, HashSet<LabelField> tooLong)
+            Region region, TextSide side, List<StackPart> parts, Dictionary<StackPart, Draft> drafts, double top,
+            Func<StackPart, int, double> getGap, Func<StackPart, double> getHeight, HashSet<LabelField> tooLong)
         {
             var items = new List<PageItem>();
             var spaces = new List<MmRect>();
@@ -384,7 +415,7 @@ namespace LabelMakerPro
             for (var index = 0; index < parts.Count; index++)
             {
                 var part = parts[index];
-                if (index > 0) y += part.Gap * scale;
+                y += getGap(part, index);
                 var height = getHeight(part);
                 var (left, right) = region.Between(y, y + height);
                 switch (part)
@@ -412,7 +443,7 @@ namespace LabelMakerPro
                             var line = draft.Lines[number];
                             if (line.Text.Length == 0) continue;
                             var item = new TextItem(line.Text, x, y + size * (draft.Ascent + number * draft.LineStep),
-                                draft.Size, line.Face, textSide, text.Spacing) { Colour = line.Colour ?? text.Colour };
+                                draft.Size, line.Face, textSide, text.Spacing) { Colour = text.Colour };
                             items.Add(item);
                             (from, to) = (Math.Min(from, item.Left), Math.Max(to, item.Left + item.Width));
                         }

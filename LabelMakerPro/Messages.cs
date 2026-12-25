@@ -15,6 +15,7 @@ namespace LabelMakerPro
 
         public const string Cancel = "Cancel";
         public const string Close = "Close";
+        public const string CloseNote = "Close this message";
 
         // ---- The window ----
 
@@ -31,9 +32,6 @@ namespace LabelMakerPro
         public static string StepDone(int number) => $"Step {number}, {Steps[number - 1]}, done. Go back to it.";
         public static string StepHere(int number) => $"Step {number} of {Steps.Length}, {Steps[number - 1]}, you are here";
         public static string StepLater(int number) => $"Step {number}, {Steps[number - 1]}, comes later";
-
-        /// <summary>Only while the app is being made. See FUTURE.md.</summary>
-        public const string NotBuiltYet = "This step is built in M4.";
 
         public const string StartNewTitle = "Start a new label?";
         public const string StartNewText = "The words you typed and your changes will be lost.";
@@ -208,6 +206,14 @@ namespace LabelMakerPro
         /// <param name="what">The name of a field or of a coloured part.</param>
         public static string LookOf(string what) => $"{Look}: {char.ToLowerInvariant(what[0])}{what[1..]}";
 
+        /// <summary>Words that have a look of their own.</summary>
+        public static string LookPartName(LabelField field, DesignKind design) => field switch
+        {
+            LabelField.AddressFirstLine => "First line",
+            LabelField.Address => "Other lines",
+            _ => FieldName(field, design, default),
+        };
+
         /// <summary>The part of a design whose colour can be changed.</summary>
         public static string PartName(DesignKind design) => design switch
         {
@@ -331,7 +337,7 @@ namespace LabelMakerPro
         public static string DeleteTitle(string name) => $"Delete “{name}”?";
         public const string DeleteText = "The size will be gone from your list. You can't undo this.";
 
-        public static string TypeCount(int most) => $"Type a whole number from 1 to {most}.";
+        public static string TypeCount(int most) => $"Type a whole number from 1 to {WholeNumber(most)}.";
         public static string TypeSize(bool inches) => $"Type a number, such as {(inches ? "2.5 or 2 1/2" : "38.1")}.";
         public static string TypeMargin(bool inches) => $"Type 0 or a number, such as {(inches ? "0.5" : "7.5")}.";
         public static string TooSmall(double mm, bool inches) => $"Type {Numbers.Show(mm, inches)} or more.";
@@ -352,6 +358,123 @@ namespace LabelMakerPro
             var up = Math.Ceiling(Math.Round(size * step, 3)) / step;
             return $"{up.ToString("0.##", CultureInfo.InvariantCulture)} {(inches ? "in" : "mm")}";
         }
+
+        // ---- The Print step ----
+
+        public const string Print = "Print";
+        public const string SaveAsPdf = "Save as PDF";
+        public const string HowMany = "How many labels?";
+        public const string PrintOutlines = "Print outlines around labels";
+        public const string NotLiningUp = "Labels not lining up?";
+        public const string AboutTestPage = "Print a test page on plain paper and hold it behind your label sheet.";
+        public const string PrintTestPage = "Print a test page";
+        public const string MoveRight = "Move right";
+        public const string MoveDown = "Move down";
+        public const string AboutMove = "Saved for this sheet. Use a minus to move left or up.";
+        public const string MoveNotSaved = "This could not be saved. It will be gone when the app closes. Check that your disk is not full.";
+        public const string OverTheEdge = "This moves a part of the labels off the paper. That part will not be printed.";
+
+        public const string FirstEmptyLabel = "First empty label";
+        public const string Used = "Used";
+        public const string AboutUsed = "Already used some labels on this sheet? Click the first empty label and printing starts there.";
+        public const string StartFromFirst = "Start from the first label";
+        public const string PreviousPage = "Previous page";
+        public const string NextPage = "Next page";
+
+        // The note about the print window has its important words in bold.
+        public const string InPrintWindow = "In the print window, choose";
+        public const string And = "and";
+        public const string FullSize = "100% size";
+
+        public static string PageOf(int page, int count) => $"Page {WholeNumber(page)} of {WholeNumber(count)}";
+        public static string StartsAt(int label) => $"Printing starts at label {label}";
+
+        public static string LabelsOnSheets(int labels, int sheets) =>
+            $"{WholeNumber(labels)} {(labels == 1 ? "label" : "labels")} on {WholeNumber(sheets)} {(sheets == 1 ? "sheet" : "sheets")}";
+
+        /// <summary>The paper as the print window calls it.</summary>
+        public static string PrinterPaper(PaperSize paper) => paper == PaperSize.A4 ? "A4" : "Letter";
+
+        public static string TypeMove(double most) => $"Type a number from -{most:0} to {most:0}, such as 1.5 or -0.5.";
+        public static string MoveName(string header) => $"{header}, in millimetres";
+
+        // The test page.
+        public const string AboutHolding =
+            "Hold it behind your label sheet against the light. If the line is not exactly 100 mm, the page was made smaller: "
+            + "choose Actual size or 100% and print again.";
+        public const string TestPageText = "Use plain paper for the test page. It shows the outlines of all labels and a line of 100 mm.\n\n" + AboutHolding;
+
+        public static string TestPageTitle(LabelSheet sheet) => $"Test page: {LabelsOnPaper(sheet)}, {LabelSize(sheet)}";
+
+        /// <summary>The lines below the 100 mm line.</summary>
+        public static string[] OnTestPage(SheetMove move)
+        {
+            string[] lines =
+            [
+                "This line must be exactly 100 mm long.",
+                "Hold this page behind your label sheet against the light.",
+                "If the line is not exactly 100 mm, the page was made smaller:",
+                "choose Actual size or 100% and print again.",
+            ];
+            return move == default ? lines : [.. lines, $"Move right: {Numbers.WriteMove(move.Right)}. Move down: {Numbers.WriteMove(move.Down)}."];
+        }
+
+        // Printing.
+        public const string Sent = "Sent to the printer";
+        public const string Sending = "Sending the pages to the printer";
+        public const string WrongPaperTitle = "Sent to the printer, but on the wrong paper";
+        public const string EdgeCut =
+            "This printer can't print up to the edge of the paper. Some words, barcodes or pictures near the edge can be cut off. "
+            + "Look at the printed sheet before you use it.";
+        public const string PrintFailed = "The labels could not be printed";
+        public const string PrintFailedText = "Check that your printer is on and has paper, and try again. You can also save the labels as a PDF.";
+        public const string NoPrinter = "No printer found";
+        public const string NoPrinterText =
+            "There is no printer on this PC. Add one in the settings of Windows, or save the labels as a PDF and print them on another PC.";
+
+        /// <summary>In the print window.</summary>
+        public static string WrongPaperBefore(PaperSize sheet) =>
+            $"Your labels are for {PrinterPaper(sheet)} paper. Choose {PrinterPaper(sheet)}, or they will not line up.";
+
+        public const string SidewaysBefore = "Your labels need upright paper. Choose Portrait, or they will not line up.";
+
+        public static string WrongPaperAfter(PaperSize sheet, MmRect paper)
+        {
+            var (width, height) = (Math.Round(paper.Width), Math.Round(paper.Height));
+            var name = (Math.Min(width, height), Math.Max(width, height)) switch
+            {
+                (210, 297) => "A4 paper",
+                (216, 279) => "Letter paper",
+                (216, 356) => "Legal paper",
+                (148, 210) => "A5 paper",
+                (297, 420) => "A3 paper",
+                _ => $"paper of {width} × {height} mm",
+            };
+            var isSideways = width > height ? " sideways" : "";
+            return $"These labels are for {PrinterPaper(sheet)}, but the printer used {name}{isSideways}. They will not line up.";
+        }
+
+        // Saving as a PDF.
+        public const string PdfFiles = "PDF file";
+        public const string FileNameWithoutWords = "Labels";
+        public const string Saved = "Saved";
+        public const string PrintPdfRight = "When you print this PDF, choose Actual size or 100%, not Fit to page.";
+        public const string ShowInFolder = "Show in folder";
+        public const string FolderNotOpened = "The folder can't be opened. It may have been moved or deleted.";
+        public const string Saving = "Making your PDF";
+        public const string PdfNotSaved = "The PDF could not be saved";
+
+        public static string TestPageFileName(LabelSheet sheet) => $"Test page {LabelsOnPaper(sheet)}";
+
+        public static string AboutNotSaved(SaveProblem problem) => problem switch
+        {
+            SaveProblem.InUse => "This file is open in another program. Close it there and try again, or use another name.",
+            SaveProblem.NoRights => "Windows doesn't let you save here. Choose another folder, such as Documents, or another name.",
+            SaveProblem.DiskFull => "There is not enough room on the disk. Choose another one, or delete files that you don't need.",
+            _ => "Please try again, or choose another folder.",
+        };
+
+        private static string WholeNumber(int number) => number.ToString("#,0", CultureInfo.InvariantCulture);
 
         // ---- Settings ----
 

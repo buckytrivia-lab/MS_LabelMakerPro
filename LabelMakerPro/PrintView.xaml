@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.PrintView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    IsTabStop="False">
+
+    <Grid Margin="24,18">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="324" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid
+            x:Name="PreviewPart"
+            Background="{ThemeResource PreviewBrush}"
+            CornerRadius="6"
+            SizeChanged="OnPreviewSizeChanged">
+            <!-- The words are beside the sheet, or below it if there is little room: see PlacePreview. -->
+            <local:SheetPreview x:Name="Preview" FirstChosen="OnFirstChosen" />
+            <StackPanel x:Name="PageWords" Spacing="8">
+                <TextBlock x:Name="PageText" Style="{StaticResource SubheadingStyle}" />
+                <TextBlock x:Name="UsedText" Style="{StaticResource QuietTextStyle}" Text="{x:Bind local:Messages.AboutUsed}" />
+                <Button
+                    x:Name="FromFirstButton"
+                    Click="OnFromFirst"
+                    Style="{StaticResource PlainButtonStyle}">
+                    <TextBlock HorizontalTextAlignment="Center" Text="{x:Bind local:Messages.StartFromFirst}" TextWrapping="Wrap" />
+                </Button>
+                <local:LinesPanel x:Name="PageButtons" Spacing="8">
+                    <Button
+                        x:Name="PreviousButton"
+                        Click="OnPrevious"
+                        Content="{x:Bind local:Messages.PreviousPage}"
+                        Style="{StaticResource PlainButtonStyle}" />
+                    <Button
+                        x:Name="NextPageButton"
+                        Click="OnNextPage"
+                        Content="{x:Bind local:Messages.NextPage}"
+                        Style="{StaticResource PlainButtonStyle}" />
+                </local:LinesPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- The room on the right is for the scroll bar, and that on the left for the focus frame. -->
+        <ScrollViewer
+            x:Name="ChoicesPart"
+            Grid.Column="1"
+            Margin="17,0,-14,-18"
+            Padding="3,0,14,18"
+            HorizontalScrollMode="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="14">
+                <TextBlock Style="{StaticResource HeadingStyle}" Text="{x:Bind local:Messages.Print}" />
+                <local:ResetBox x:Name="CountBox" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="15"
+                        Foreground="{ThemeResource TextBrush}"
+                        Text="{x:Bind local:Messages.PrintOutlines}"
+                        TextWrapping="Wrap" />
+                    <ToggleSwitch
+                        x:Name="OutlinesSwitch"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        AutomationProperties.Name="{x:Bind local:Messages.PrintOutlines}"
+                        OffContent=""
+                        OnContent=""
+                        Toggled="OnOutlines" />
+                </Grid>
+                <Border
+                    Padding="15,13,15,14"
+                    BorderBrush="{ThemeResource LineBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6">
+                    <StackPanel Spacing="10">
+                        <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.NotLiningUp}" />
+                        <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind local:Messages.AboutTestPage}" />
+                        <Button
+                            x:Name="TestPageButton"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="{x:Bind local:Messages.PrintTestPage}"
+                            Click="OnTestPage"
+                            Style="{StaticResource PlainButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon FontSize="16" Glyph="&#xE7C3;" />
+                                <TextBlock Text="{x:Bind local:Messages.PrintTestPage}" />
+                            </StackPanel>
+                        </Button>
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <local:ResetBox x:Name="RightBox" />
+                            <local:ResetBox x:Name="DownBox" Grid.Column="1" />
+                        </Grid>
+                        <TextBlock x:Name="MoveError" Style="{StaticResource ErrorTextStyle}" Visibility="Collapsed" />
+                        <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind local:Messages.AboutMove}" />
+                    </StackPanel>
+                </Border>
+                <Border Padding="13,10,13,11" Background="{ThemeResource SoftAccentBrush}" CornerRadius="6">
+                    <Grid ColumnSpacing="11">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            AutomationProperties.AccessibilityView="Raw"
+                            FontSize="17"
+                            Foreground="{ThemeResource SoftAccentTextBrush}"
+                            Glyph="&#xE946;" />
+                        <TextBlock
+                            Grid.Column="1"
+                            FontSize="14"
+                            Foreground="{ThemeResource OnSoftAccentBrush}"
+                            TextWrapping="Wrap"><Run Text="{x:Bind local:Messages.InPrintWindow}" /> <Run x:Name="PaperText" FontWeight="SemiBold" /> <Run Text="{x:Bind local:Messages.And}" /> <Run FontWeight="SemiBold" Text="{x:Bind local:Messages.FullSize}" />.</TextBlock>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <local:NoteBar
+            x:Name="Note"
+            Grid.Row="1"
+            Grid.ColumnSpan="2"
+            Margin="0,12,0,-6" />
+    </Grid>
+</UserControl>

@@ -23,6 +23,27 @@ namespace LabelMakerPro
             static double Whole(Group digits) => double.Parse(digits.Value, CultureInfo.InvariantCulture);
         }
 
+        /// <summary>Reads a whole number of labels: "40", and also "2,000", "2.000" or "2 000".</summary>
+        /// <returns>Null if it is something else.</returns>
+        public static int? ReadCount(string text)
+        {
+            text = text.Trim();
+            return CountPattern().IsMatch(text) ? int.Parse(string.Concat(text.Where(char.IsAsciiDigit)), CultureInfo.InvariantCulture) : null;
+        }
+
+        /// <summary>Like Read, but it can also be less than 0. Every kind of minus is all right.</summary>
+        public static double? ReadMove(string text)
+        {
+            text = text.Trim();
+            var isMinus = text.Length > 0 && text[0] is '-' or '\u2212' or '\u2010' or '\u2011' or '\u2013' or '\u2014';
+            if (isMinus || text.StartsWith('+')) text = text[1..];
+            // "- 0" is 0, not -0.
+            return Read(text) is { } size ? isMinus && size > 0 ? -size : size : null;
+        }
+
+        /// <summary>A correction: "0.0 mm", "-1.25 mm".</summary>
+        public static string WriteMove(double mm) => $"{mm.ToString("0.0#", CultureInfo.InvariantCulture)} mm";
+
         /// <summary>A size for a box where the user types: "38.1", or in inches "1.5".</summary>
         public static string Write(double mm, bool inches) =>
             inches ? (mm / Inch).ToString("0.####", CultureInfo.InvariantCulture) : mm.ToString("0.###", CultureInfo.InvariantCulture);
@@ -48,6 +69,10 @@ namespace LabelMakerPro
 
         [GeneratedRegex(@"^(?:[0-9]{1,5}(?:[.,][0-9]{0,6})?|[.,][0-9]{1,6})$")]
         private static partial Regex DecimalPattern();
+
+        // With or without a sign between the thousands.
+        [GeneratedRegex(@"^(?:[0-9]{1,6}|[0-9]{1,3}[.,\s'\u2019][0-9]{3})$")]
+        private static partial Regex CountPattern();
 
         [GeneratedRegex(@"^(?:([0-9]{1,4})\s+)?([0-9]{1,4})\s?/\s?([0-9]{1,4})$")]
         private static partial Regex FractionPattern();

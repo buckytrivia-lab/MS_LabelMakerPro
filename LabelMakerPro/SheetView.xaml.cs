@@ -270,7 +270,11 @@ namespace LabelMakerPro
             if (FindOwn(_chosen.Id) is not { } size
                 || !await Dialogs.AskAsync(Messages.DeleteTitle(size.Name), Messages.DeleteText, Messages.DeleteSize)) return;
 
-            AppSettings.Change(data => data.OwnSizes.RemoveAll(old => old.Id == size.Id));
+            AppSettings.Change(data =>
+            {
+                data.OwnSizes.RemoveAll(old => old.Id == size.Id);
+                data.Moves?.Remove(size.Id);
+            });
             _last.Remove(SheetTab.Own);
             if (AppSettings.Values.OwnSizes.Count > 0)
             {
