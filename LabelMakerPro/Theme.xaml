@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Every colour of the app, named by purpose. Use these with ThemeResource and don't write colours in
+    pages or code. Text has a contrast of at least 4.5:1, icons and the borders of controls 3:1.
+    "Default" is the dark theme. Keep the dictionaries in step.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        The app's own accent, not the one chosen in Windows. WinUI builds its accent brushes from these:
+        light theme from Dark1 to Dark3, dark theme from Light1 to Light3.
+    -->
+    <Color x:Key="SystemAccentColor">#0B5CBE</Color>
+    <Color x:Key="SystemAccentColorDark1">#0B5CBE</Color>
+    <Color x:Key="SystemAccentColorDark2">#0A4FA3</Color>
+    <Color x:Key="SystemAccentColorDark3">#083F82</Color>
+    <Color x:Key="SystemAccentColorLight1">#69A3E8</Color>
+    <Color x:Key="SystemAccentColorLight2">#7DB4F7</Color>
+    <Color x:Key="SystemAccentColorLight3">#A3CBF9</Color>
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- Surfaces. PageBrush is the page with the steps, PreviewBrush the area around a picture of a sheet. -->
+            <SolidColorBrush x:Key="BackgroundBrush" Color="#F3F5F9" />
+            <SolidColorBrush x:Key="PageBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="PreviewBrush" Color="#E4E9F1" />
+            <!-- Lines. LineBrush is meant to be faint; ControlBorderBrush shows where a control is and has 3:1. -->
+            <SolidColorBrush x:Key="LineBrush" Color="#DDE2EA" />
+            <SolidColorBrush x:Key="ControlBorderBrush" Color="#7F8A9C" />
+            <!-- Text and icons -->
+            <SolidColorBrush x:Key="TextBrush" Color="#1B1F27" />
+            <SolidColorBrush x:Key="QuietTextBrush" Color="#586172" />
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="#B42323" />
+            <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
+            <SolidColorBrush x:Key="AccentBrush" Color="#0B5CBE" />
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#0A53AB" />
+            <SolidColorBrush x:Key="AccentPressedBrush" Color="#094995" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SoftAccentBrush" Color="#E6EFFB" />
+            <SolidColorBrush x:Key="SoftAccentTextBrush" Color="#0B5CBE" />
+            <!-- Buttons and boxes -->
+            <SolidColorBrush x:Key="ControlFillBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ControlHoverBrush" Color="#EDF1F6" />
+            <SolidColorBrush x:Key="ControlPressedBrush" Color="#E1E7EE" />
+            <SolidColorBrush x:Key="DisabledFillBrush" Color="#EDF0F5" />
+            <!-- Pictures of sheets. Paper and labels are white in every theme, so these are the same everywhere. -->
+            <SolidColorBrush x:Key="PaperBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="LabelEdgeBrush" Color="#7C879B" />
+            <SolidColorBrush x:Key="PaperEdgeBrush" Color="#B9C1CE" />
+            <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
+            <!-- The app mark -->
+            <SolidColorBrush x:Key="MarkBrush" Color="#0B5CBE" />
+            <SolidColorBrush x:Key="OnMarkBrush" Color="#FFFFFF" />
+
+            <!-- WinUI's own controls -->
+            <StaticResource x:Key="TextFillColorPrimaryBrush" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ButtonForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextBrush" />
+            <StaticResource x:Key="TextControlForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="TextBrush" />
+            <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ContentDialogForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="RadioButtonForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="RadioButtonForegroundPointerOver" ResourceKey="TextBrush" />
+            <StaticResource x:Key="RadioButtonForegroundPressed" ResourceKey="TextBrush" />
+            <StaticResource x:Key="TextFillColorSecondaryBrush" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="AccentButtonForegroundDisabled" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="ButtonBackground" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="TextControlBackground" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ControlHoverBrush" />
+            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ControlPressedBrush" />
+            <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="DisabledFillBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="DisabledFillBrush" />
+            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStroke" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStrokePointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStrokePressed" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="LineBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushDisabled" ResourceKey="LineBrush" />
+            <StaticResource x:Key="ContentDialogSeparatorBorderBrush" ResourceKey="LineBrush" />
+            <StaticResource x:Key="ContentDialogBorderBrush" ResourceKey="LineBrush" />
+            <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="LineBrush" />
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentHoverBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="AccentHoverBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentPressedBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="AccentPressedBrush" />
+            <StaticResource x:Key="AccentButtonForeground" ResourceKey="OnAccentBrush" />
+            <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="OnAccentBrush" />
+            <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="OnAccentBrush" />
+            <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="PageBrush" />
+            <StaticResource x:Key="ToolTipBackgroundBrush" ResourceKey="PageBrush" />
+            <StaticResource x:Key="ContentDialogBackground" ResourceKey="BackgroundBrush" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Default">
+            <!-- Surfaces. PageBrush is the page with the steps, PreviewBrush the area around a picture of a sheet. -->
+            <SolidColorBrush x:Key="BackgroundBrush" Color="#1C1F25" />
+            <SolidColorBrush x:Key="PageBrush" Color="#272B33" />
+            <SolidColorBrush x:Key="PreviewBrush" Color="#15181D" />
+            <!-- Lines. LineBrush is meant to be faint; ControlBorderBrush shows where a control is and has 3:1. -->
+            <SolidColorBrush x:Key="LineBrush" Color="#383D48" />
+            <SolidColorBrush x:Key="ControlBorderBrush" Color="#7F899B" />
+            <!-- Text and icons -->
+            <SolidColorBrush x:Key="TextBrush" Color="#F2F4F8" />
+            <SolidColorBrush x:Key="QuietTextBrush" Color="#B1B9C7" />
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="#F49A9A" />
+            <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
+            <SolidColorBrush x:Key="AccentBrush" Color="#7DB4F7" />
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#93C1F8" />
+            <SolidColorBrush x:Key="AccentPressedBrush" Color="#69A3E8" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#0A1A30" />
+            <SolidColorBrush x:Key="SoftAccentBrush" Color="#273A55" />
+            <SolidColorBrush x:Key="SoftAccentTextBrush" Color="#7DB4F7" />
+            <!-- Buttons and boxes -->
+            <SolidColorBrush x:Key="ControlFillBrush" Color="#313640" />
+            <SolidColorBrush x:Key="ControlHoverBrush" Color="#3A404B" />
+            <SolidColorBrush x:Key="ControlPressedBrush" Color="#2B3038" />
+            <SolidColorBrush x:Key="DisabledFillBrush" Color="#2B3038" />
+            <!-- Pictures of sheets. Paper and labels are white in every theme, so these are the same everywhere. -->
+            <SolidColorBrush x:Key="PaperBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="LabelEdgeBrush" Color="#7C879B" />
+            <SolidColorBrush x:Key="PaperEdgeBrush" Color="#B9C1CE" />
+            <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
+            <!-- The app mark -->
+            <SolidColorBrush x:Key="MarkBrush" Color="#0B5CBE" />
+            <SolidColorBrush x:Key="OnMarkBrush" Color="#FFFFFF" />
+
+            <!-- WinUI's own controls -->
+            <StaticResource x:Key="TextFillColorPrimaryBrush" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ButtonForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextBrush" />
+            <StaticResource x:Key="TextControlForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="TextBrush" />
+            <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ContentDialogForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="RadioButtonForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="RadioButtonForegroundPointerOver" ResourceKey="TextBrush" />
+            <StaticResource x:Key="RadioButtonForegroundPressed" ResourceKey="TextBrush" />
+            <StaticResource x:Key="TextFillColorSecondaryBrush" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="AccentButtonForegroundDisabled" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="ButtonBackground" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="TextControlBackground" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="ControlHoverBrush" />
+            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="ControlPressedBrush" />
+            <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="DisabledFillBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="DisabledFillBrush" />
+            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStroke" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStrokePointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStrokePressed" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="LineBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushDisabled" ResourceKey="LineBrush" />
+            <StaticResource x:Key="ContentDialogSeparatorBorderBrush" ResourceKey="LineBrush" />
+            <StaticResource x:Key="ContentDialogBorderBrush" ResourceKey="LineBrush" />
+            <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="LineBrush" />
+            <StaticResource x:Key="AccentButtonBackground" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AccentBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentHoverBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="AccentHoverBrush" />
+            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentPressedBrush" />
+            <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="AccentPressedBrush" />
+            <StaticResource x:Key="AccentButtonForeground" ResourceKey="OnAccentBrush" />
+            <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="OnAccentBrush" />
+            <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="OnAccentBrush" />
+            <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="PageBrush" />
+            <StaticResource x:Key="ToolTipBackgroundBrush" ResourceKey="PageBrush" />
+            <StaticResource x:Key="ContentDialogBackground" ResourceKey="BackgroundBrush" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="HighContrast">
+            <!-- Only the colours that the user has chosen in Windows, and only in pairs: Highlight has HighlightText on it, Window has WindowText. -->
+            <!-- Surfaces. PageBrush is the page with the steps, PreviewBrush the area around a picture of a sheet. -->
+            <SolidColorBrush x:Key="BackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="PageBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="PreviewBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <!-- Lines. LineBrush is meant to be faint; ControlBorderBrush shows where a control is and has 3:1. -->
+            <SolidColorBrush x:Key="LineBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ControlBorderBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <!-- Text and icons -->
+            <SolidColorBrush x:Key="TextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="QuietTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ErrorTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
+            <SolidColorBrush x:Key="AccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="AccentPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="SoftAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SoftAccentTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <!-- Buttons and boxes -->
+            <SolidColorBrush x:Key="ControlFillBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="ControlHoverBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="ControlPressedBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="DisabledFillBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <!-- Pictures of sheets. Paper and labels are white in every theme, so these are the same everywhere. -->
+            <SolidColorBrush x:Key="PaperBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="LabelEdgeBrush" Color="#000000" />
+            <SolidColorBrush x:Key="PaperEdgeBrush" Color="#000000" />
+            <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
+            <!-- The app mark -->
+            <SolidColorBrush x:Key="MarkBrush" Color="#0B5CBE" />
+            <SolidColorBrush x:Key="OnMarkBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

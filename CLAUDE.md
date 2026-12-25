@@ -17,8 +17,11 @@ Read this at the start of every session. Technical facts and test rules are in N
 
 ## App
 - Four steps: Design, Sheet, Edit, Print.
-- Side menu: New label, My labels, Rate this app, Settings.
+- Side menu: New label, My labels, Rate this app, Settings. An item shows only when it works: My labels and Rate this app come in M5.
 - All label positions and sizes are stored in millimetres.
+- Label sheets are in `SheetLists.cs`. Never change an `Id` there, and change a measurement only when the user agrees. No label brand names, also not in comments or docs.
+- Settings and own sizes go through `AppSettings.Change`, never to another file.
+- The pictures of sheets on the screen come from `SheetPicture`. Paper and labels are white in every theme.
 - Describe every page once as a `PageDrawing`. `PdfPages` makes the PDF from it, `XamlPage` the printed page.
 - Print with `SheetPrinter` and XAML shapes and text, never with an image of the page. Never scale a page to fit. Warn the user if `IsPaperRight` is false.
 - Make barcodes with `Barcode.Make` only. If one does not fit, tell the user: never squeeze it.
@@ -28,9 +31,10 @@ Read this at the start of every session. Technical facts and test rules are in N
 ## UI
 - Users are mostly older people and office clerks: plain words, clear text labels on buttons, no icon-only buttons for important actions.
 - Light theme is the default, dark is optional, accent is #0B5CBE.
-- All custom colours live in one theme file (made in the milestone that needs the first colour).
+- All custom colours live in `Theme.xaml`, with the same keys for light, dark and high contrast. Styles are in `Styles.xaml`. No colours in pages or code.
+- The approved screens are in `design/`. Follow them. The folder is not in the app package.
 - All repeated user messages live in one place: `Messages.cs`. The app name is there and in Package.appxmanifest: change them together.
-- Never use NumberBox or spin buttons. Number fields are plain TextBoxes with one X button that resets the value.
+- Never use NumberBox or spin buttons. Number fields are plain TextBoxes with one X button that resets the value (`ResetBox`). `Numbers` reads them: "38.1", "38,1" and "2 5/8" are all right.
 
 ## Files and folders
 - Never use Process.Start to open folders. Use Launcher.LaunchFolderAsync.

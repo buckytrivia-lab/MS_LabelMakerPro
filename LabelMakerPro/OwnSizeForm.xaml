@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.OwnSizeForm"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    IsTabStop="False">
+
+    <!-- On the right there is room for the scroll bar. -->
+    <ScrollViewer
+        HorizontalScrollMode="Disabled"
+        IsTabStop="False"
+        Padding="2,0,18,8">
+        <StackPanel Spacing="14">
+            <!-- OnSizeChanged puts these in two or four columns. -->
+            <Grid
+                x:Name="Fields"
+                ColumnSpacing="12"
+                RowSpacing="12"
+                SizeChanged="OnSizeChanged">
+                <local:ResetBox x:Name="NameBox" />
+                <StackPanel x:Name="PaperPart" Spacing="5">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind local:Messages.PaperChoice}" />
+                    <Border Style="{StaticResource SegmentsStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <RadioButton
+                                x:Name="A4Button"
+                                AutomationProperties.HelpText="{x:Bind local:Messages.PaperChoice}"
+                                Checked="OnChoice"
+                                Content="{x:Bind local:Messages.A4}"
+                                GroupName="OwnPaper"
+                                Style="{StaticResource SegmentStyle}" />
+                            <RadioButton
+                                x:Name="LetterButton"
+                                Grid.Column="1"
+                                AutomationProperties.HelpText="{x:Bind local:Messages.PaperChoice}"
+                                Checked="OnChoice"
+                                Content="{x:Bind local:Messages.Letter}"
+                                GroupName="OwnPaper"
+                                Style="{StaticResource SegmentStyle}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+                <StackPanel x:Name="ShapePart" Spacing="5">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind local:Messages.Shape}" />
+                    <Border Style="{StaticResource SegmentsStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <RadioButton
+                                x:Name="RectangleButton"
+                                AutomationProperties.HelpText="{x:Bind local:Messages.Shape}"
+                                Checked="OnChoice"
+                                Content="{x:Bind local:Messages.Rectangle}"
+                                GroupName="OwnShape"
+                                Style="{StaticResource SegmentStyle}" />
+                            <RadioButton
+                                x:Name="RoundButton"
+                                Grid.Column="1"
+                                AutomationProperties.HelpText="{x:Bind local:Messages.Shape}"
+                                Checked="OnChoice"
+                                Content="{x:Bind local:Messages.Round}"
+                                GroupName="OwnShape"
+                                Style="{StaticResource SegmentStyle}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+                <StackPanel x:Name="UnitsPart" Spacing="5">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind local:Messages.UnitsChoice}" />
+                    <Border Style="{StaticResource SegmentsStyle}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <RadioButton
+                                x:Name="MillimetresButton"
+                                AutomationProperties.HelpText="{x:Bind local:Messages.UnitsChoice}"
+                                Checked="OnUnits"
+                                Content="{x:Bind local:Messages.Millimetres}"
+                                GroupName="OwnUnits"
+                                Style="{StaticResource SegmentStyle}" />
+                            <RadioButton
+                                x:Name="InchesButton"
+                                Grid.Column="1"
+                                AutomationProperties.HelpText="{x:Bind local:Messages.UnitsChoice}"
+                                Checked="OnUnits"
+                                Content="{x:Bind local:Messages.Inches}"
+                                GroupName="OwnUnits"
+                                Style="{StaticResource SegmentStyle}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+                <local:ResetBox x:Name="AcrossBox" />
+                <local:ResetBox x:Name="DownBox" />
+                <local:ResetBox x:Name="WidthBox" />
+                <local:ResetBox x:Name="HeightBox" />
+                <local:ResetBox x:Name="LeftBox" />
+                <local:ResetBox x:Name="TopBox" />
+                <local:ResetBox x:Name="GapAcrossBox" />
+                <local:ResetBox x:Name="GapDownBox" />
+            </Grid>
+
+            <Grid x:Name="FitPart" ColumnSpacing="8" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon
+                    VerticalAlignment="Top"
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontSize="17"
+                    Foreground="{ThemeResource ErrorTextBrush}"
+                    Glyph="&#xE7BA;" />
+                <TextBlock
+                    x:Name="FitText"
+                    Grid.Column="1"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Style="{StaticResource ErrorTextStyle}" />
+            </Grid>
+
+            <StackPanel x:Name="Buttons" Orientation="Horizontal" Spacing="10">
+                <Button
+                    x:Name="SaveButton"
+                    Click="OnSave"
+                    Content="{x:Bind local:Messages.SaveSize}"
+                    Style="{StaticResource PlainButtonStyle}" />
+                <Button
+                    x:Name="CentreButton"
+                    Click="OnCentre"
+                    Content="{x:Bind local:Messages.CentreOnPage}"
+                    Style="{StaticResource PlainButtonStyle}" />
+                <Button
+                    x:Name="CancelButton"
+                    Click="OnCancel"
+                    Content="{x:Bind local:Messages.Cancel}"
+                    Style="{StaticResource PlainButtonStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -6,13 +6,19 @@
 - Automatic numbering.
 - More designs.
 
+## Must be gone before the Store package
+- The lines "This step is built in M3" and "in M4" in the Design, Edit and Print steps: `Messages.NotBuiltYet` and `NotBuiltText` in MainPage.xaml.
+
 ## For the packaging milestone
 - Store identity and publisher values in Package.appxmanifest.
 - The template asks for the capability `systemAIModels`. The app doesn't use it: take it out.
-- Own icons instead of the template's.
-- A text file with the licences of all libraries. MIT and Apache 2.0 ask for it.
+- Own icons instead of the template's. The app mark in the title bar is drawn in MainWindow.xaml.
+- Check `Assets\Notices.txt` against what is really in the package. The AI and ML parts of the Windows App SDK are in the build output but are not used: leave them out as in PDFMergeSplit, or add their notices.
 
 ## Known risks
+- **Not tested in M2:** high contrast themes, large text in Windows, other screen scales than 100 %, two screens, a real screen reader, and the first start in the US or Canada.
+- **Sheets differ between makers** by a few tenths of a millimetre. See the 80 and 30 labels on US Letter in NOTES.md.
+- **Unsaved own size:** closing the app while the boxes are open loses what is typed there. There is no question about it yet.
 - **Label text in the crash log:** the message of an error is logged after a filter. The filter removes text in quotes, paths and file names, but can't recognize other label text. Errors from reading Excel files are logged without their message.
 - **PDFsharp stays at 6.2.4**, so it gets no fixes from later versions.
 - **Exact package versions** don't update by themselves. Look for security fixes before each release.

@@ -25,7 +25,7 @@
 - The csproj leaves out the parts of PDFsharp that the app does not use. Two of them have fonts inside.
 
 ### App name
-- `Messages.AppName` sets the window title and the title bar. Package.appxmanifest has the same name in DisplayName (twice) and Description.
+- `Messages.AppName` sets the window title, the title bar and the About text. Package.appxmanifest has the same name in DisplayName (twice) and Description.
 - The identity in Package.appxmanifest is still the one from the template. The Store values come in the packaging milestone.
 
 ### Crash log (CrashLog.cs, adapted from PDFMergeSplit)
@@ -38,19 +38,81 @@
 - Above 100,000 bytes the oldest entries are dropped and about the newest 50,000 characters are kept, in whole entries.
 - It can't see crashes inside WinUI itself. Look in the Windows event log too (Application Error).
 
-### Label sheets (LabelSheet.cs)
-All in millimetres, from the top left corner of the paper. Label 1 is at the top left, label 2 is to the right of it.
+### Window (MainWindow, MainPage, WindowPlacement.cs)
+- First size 1280 x 720, smallest 900 x 600 (at 100 % scale). Size, place and maximized are saved when the window closes. If that place is on no screen any more, the window opens in the middle of the main screen.
+- The window shows first, and `MainPage` is made after its first frame.
+- `StepButton` has three states: Done (tick, can be clicked), Here and Later. Going back makes the later steps unfinished again.
+- New label goes from Settings back to the step where the user was. In the steps it goes to step 1.
 
-| | A4, 21 labels | A4, 8 labels | US Letter, 30 labels |
-|-|-|-|-|
-| Page | 210 x 297 | 210 x 297 | 215.9 x 279.4 |
-| Columns x rows | 3 x 7 | 2 x 4 | 3 x 10 |
-| Label | 63.5 x 38.1 | 99.1 x 67.7 | 66.675 x 25.4 |
-| Left and top margin | 7.25 and 15.15 | 4.65 and 13.1 | 4.7625 and 12.7 |
-| Step across and down | 66.0 and 38.1 | 101.6 and 67.7 | 69.85 and 25.4 |
-| Corner radius (our guess, only for the drawing) | 1.5 | 1.5 | 1.5 |
+### Theme (Theme.xaml, Styles.xaml, AppTheme.cs, adapted from PDFMergeSplit)
+- Light is the default. `AppTheme.Choose` changes it at once and saves it. Dialogs need `AppTheme.Follow`; `Dialogs` does that.
+- The accent is the app's own: Theme.xaml sets `SystemAccentColor` and its six shades.
+- Lowest contrast: text 5.1:1 (quiet text on the preview area, light), borders of controls 3.2:1 (light, on the background). Edges of labels on paper 3.6:1. `LineBrush` is fainter on purpose: it is only for dividing lines and the edges of cards, which also have a picture and text.
+- High contrast uses only the colours of Windows. Not tested yet.
+- Scroll bars stay visible: see the style in Styles.xaml.
 
-- `GetLabel(number, moveRight, moveDown)` gives the place. The corrections can be negative.
+### Settings file (AppSettings.cs)
+- `settings.json` in LocalState, beside crash.log. In it: theme, units, last list and sheet, place of the window, own sizes in millimetres.
+- Every change reads the file again, changes one thing and writes it at once, through `settings.json.new`. So two open windows don't undo each other's changes.
+- Damaged file: it is copied to `settings.damaged.json` (over an older copy) and the app starts without settings. If only some own sizes are wrong, those are dropped and the rest is kept.
+- If Windows doesn't let the app read the file, it is not overwritten: changes count until the app closes.
+- Removing the app package deletes it.
+
+### Label sheets (LabelSheet.cs, SheetLists.cs)
+In millimetres from the top left corner of the paper. Label 1 is at the top left, label 2 is to the right of it. `GetLabel(number, moveRight, moveDown)` gives the place; the corrections can be negative. The lists are in the order of the cards.
+
+A4, 210 x 297 mm:
+
+| Labels | Columns x rows | Label | Left, top margin | Step across, down |
+|-|-|-|-|-|
+| 21 | 3 x 7 | 63.5 x 38.1 | 7.25, 15.15 | 66, 38.1 |
+| 24 | 3 x 8 | 63.5 x 33.9 | 7.25, 12.9 | 66, 33.9 |
+| 14 | 2 x 7 | 99.1 x 38.1 | 4.65, 15.15 | 101.6, 38.1 |
+| 12 | 3 x 4 | 63.5 x 72 | 7.25, 4.5 | 66, 72 |
+| 8 | 2 x 4 | 99.1 x 67.7 | 4.65, 13.1 | 101.6, 67.7 |
+| 65 | 5 x 13 | 38.1 x 21.2 | 4.75, 10.7 | 40.6, 21.2 |
+| 1 | 1 x 1 | 210 x 297 | 0, 0 | full page |
+| 2 | 1 x 2 | 199.6 x 143.5 | 5.2, 5 | 199.6, 143.5 |
+| 4 | 2 x 2 | 99.1 x 139 | 4.65, 9.5 | 101.6, 139 |
+| 6 | 2 x 3 | 99.1 x 93.1 | 4.65, 8.85 | 101.6, 93.1 |
+| 10 | 2 x 5 | 99.1 x 57 | 4.65, 6 | 101.6, 57 |
+| 16 | 2 x 8 | 99.1 x 33.9 | 4.65, 12.9 | 101.6, 33.9 |
+| 18 | 3 x 6 | 63.5 x 46.6 | 7.25, 8.7 | 66, 46.6 |
+| 12 round | 3 x 4 | 63.5 | 5.25, 14.75 | 68, 68 |
+| 15 round | 3 x 5 | 51 | 26.5, 17 | 53, 53 |
+| 24 round | 4 x 6 | 40 | 16, 13.5 | 46, 46 |
+| 35 round | 5 x 7 | 37 | 8.5, 13 | 39, 39 |
+
+US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
+
+| Labels | Columns x rows | Label | Left, top margin | Step across, down |
+|-|-|-|-|-|
+| 30 | 3 x 10 | 2 5/8 x 1 | 0.1875, 0.5 | 2.75, 1 |
+| 10 | 2 x 5 | 4 x 2 | 0.15625, 0.5 | 4.1875, 2 |
+| 20 | 2 x 10 | 4 x 1 | 0.15625, 0.5 | 4.1875, 1 |
+| 80 | 4 x 20 | 1 3/4 x 1/2 | 0.3, 0.5 | 2.05, 0.5 |
+| 14 | 2 x 7 | 4 x 1 1/3 | 0.15625, 0.8333 | 4.1875, 1 1/3 |
+| 6 | 2 x 3 | 4 x 3 1/3 | 0.15625, 0.5 | 4.1875, 3 1/3 |
+| 1 | 1 x 1 | 8 1/2 x 11 | 0, 0 | full page |
+| 20 round | 4 x 5 | 1 1/2 | 0.5, 0.75 | 2, 2 |
+
+- Checked on 25 December 2026. A4: all 17 are exactly as in the templates that a UK label maker publishes. US Letter: compared with an open template database and a template site.
+- Published differently: **80 labels** has 0.28125 left and 2.0625 across in both sources, so our outer columns are up to 0.48 mm away. **30 labels**: the database has 0.15625 left and 2.78125 across (0.8 mm at the outer columns); the site has our values. The user decides.
+- The template database has other margins for some A4 sheets too: mostly within 1.3 mm, and 7.1 instead of 9.5 mm at the top of the sheet of 4. We follow the label maker, whose sheets are centred. Makers also change label heights by 0.1 to 0.5 mm. That is what the correction in the Print step is for.
+- Calculated for every sheet: no label goes over the edge of the page, none overlap, and the labels are in the middle of the page.
+- The corner radius (1.5 mm) is a guess, only for the pictures.
+
+### Sheet step (SheetView, OwnSizeForm, SheetSearch.cs, OwnSize.cs)
+- First start: US Letter and inches if the country in the settings of Windows is the US or Canada, otherwise A4 and millimetres (`Units.cs`).
+- Search: a number that is the number of labels of a sheet finds only those sheets. Otherwise the width or height, exact ones before ones that only start like that. Two numbers with x between them are width and height, in either order. Own sizes are also found by name.
+- The chosen sheet stays chosen if the search doesn't find it. The preview always shows what Next will use.
+- Own sizes: 1 to 50 labels in a line, labels from 3 mm. Up to 0.05 mm over the edge of the page is not an error, because inches are rounded. Round labels have one size, the width.
+- `OwnSizeForm.Field` keeps the value beside its text, so changing the units back and forth changes nothing.
+- Next saves the size that is still in the boxes. Without a save they keep what was typed until the app closes.
+- WinUI's own X in a TextBox is hidden when the box gets the keyboard, not when it loads: a box that is hidden then has no parts yet.
+
+### Licences (Assets\Notices.txt)
+- Shown in Settings. Covers all libraries, .NET 10 and the Windows App SDK. ClosedXML.Parser has no licence file in its package: the text has the MIT licence that the package names, with its author.
 
 ### Pages: one drawing, two outputs
 - `PageDrawing` says what is on a page, in millimetres. `PdfPages` makes the PDF from it and `XamlPage` the printed page. Add new kinds of content to both.
@@ -74,7 +136,7 @@ All in millimetres, from the top left corner of the paper. Label 1 is at the top
 - "Sent" means that Windows took the pages, not that the paper came out.
 
 ### Measured (Release packaged copy, 600 dpi, limit 0.3 mm)
-Paper size, 4 crosses near the page corners, the 100 mm line and all 4 edges of 7 labels on each sheet (all 8 on the sheet of 8, with marks 3 mm inside them). "A4" is the sheet of 21:
+Paper size, 4 crosses near the page corners, the 100 mm line and all 4 edges of 7 labels on each of the three sheets of M1 (all 8 on the sheet of 8, with marks 3 mm inside them). "A4" is the sheet of 21:
 
 | | Largest difference |
 |-|-|
@@ -128,6 +190,19 @@ Every milestone:
 - [ ] Debug copy and Release packaged copy open with the title "Label Maker Pro" and close cleanly.
 - [ ] No crash.log appears after a normal open and close.
 - [ ] No test process, test package or test code is left.
+
+When the window, theme, settings or Sheet step change, in the Release packaged copy:
+- [ ] Every sheet in both lists: the preview has the right number, across and down.
+- [ ] Calculated: no sheet goes over the edge of its page or has overlapping labels.
+- [ ] Search: 21, 63.5, "63,5 x 38,1", 12, 77 (nothing found), and the X.
+- [ ] Own size: save, change, delete (Cancel, then Delete), letters, empty, minus, comma, 2 1/2, too wide, too high, Centre on the page, units back and forth, Next without Save.
+- [ ] After a restart: sheet, theme, units, size and place of the window. Also with a place that is off the screen.
+- [ ] A damaged settings.json: the app starts and settings.damaged.json is there.
+- [ ] Light, dark and Same as Windows. The smallest window (900 x 600) and a large one.
+- [ ] The whole Sheet step by keyboard only: Tab, arrows, Space, Enter, Esc.
+- [ ] By the user: high contrast, large text in Windows, a screen with another scale, a screen reader.
+
+To test from outside without code in the app: UI Automation in PowerShell. The x:Name of a control is its AutomationId, except for the boxes of My own size, which are found by their name ("Label width, in millimetres"). Take pictures with PrintWindow and flag 2.
 
 When CrashLog.cs changes, in the Release packaged copy with temporary test errors:
 - [ ] Errors from async, a timer, `RunLater` and another thread are logged, the message is shown and the app closes.
