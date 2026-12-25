@@ -26,6 +26,9 @@ namespace LabelMakerPro
 
         /// <summary>The bars would be too thin or too low for the space. Nothing is drawn.</summary>
         DoesNotFit,
+
+        /// <summary>It would fit without the user's picture.</summary>
+        NoRoomBesidePicture,
     }
 
     /// <summary>A barcode at its place on the page, or the reason why there is none.</summary>
@@ -217,7 +220,7 @@ namespace LabelMakerPro
             if (kind == BarcodeKind.Code128)
             {
                 // Two digits share one pattern, so a long number can be wider than its bars.
-                size = Math.Min(Math.Min(size, 9), size * box.Width / LabelFont.Measure(value, size, false));
+                size = Math.Min(Math.Min(size, 9), size * box.Width / LabelFont.Measure(value, size, default));
                 items.Add(new TextItem(value, box.X + box.Width / 2, line, size, Side: TextSide.Centre));
             }
             else

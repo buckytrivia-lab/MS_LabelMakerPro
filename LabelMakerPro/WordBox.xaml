@@ -11,7 +11,9 @@
             x:Name="Box"
             Padding="11,7,8,6"
             Style="{StaticResource BoxStyle}"
-            TextChanged="OnTextChanged" />
+            TextAlignment="DetectFromContent"
+            TextChanged="OnTextChanged"
+            TextReadingOrder="DetectFromContent" />
         <Grid x:Name="NotePart" ColumnSpacing="7" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />

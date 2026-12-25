@@ -62,10 +62,13 @@ namespace LabelMakerPro
     /// <param name="Size">The font size in points.</param>
     /// <param name="Spacing">Extra room between the letters, in parts of the font size.</param>
     public sealed record TextItem(
-        string Text, double X, double Y, double Size, bool IsBold = false, TextSide Side = TextSide.Left, double Spacing = 0) : PageItem
+        string Text, double X, double Y, double Size, LabelFace Face = default, TextSide Side = TextSide.Left, double Spacing = 0) : PageItem
     {
         /// <summary>In millimetres.</summary>
-        public double Width => LabelFont.Measure(Text, Size, IsBold, Spacing);
+        public double Width => LabelFont.Measure(Text, Size, Face, Spacing);
+
+        /// <summary>The outlines of letters that must be drawn as shapes. Null for normal text.</summary>
+        public ShapedText? Shape => LabelFont.Shape(Text, Face);
 
         /// <summary>Where the text starts. Both outputs use it, so that a centred text can't be at two places.</summary>
         public double Left => Side switch
@@ -76,6 +79,12 @@ namespace LabelMakerPro
         };
 
         public override PageItem Move(double right, double down) => this with { X = X + right, Y = Y + down };
+    }
+
+    /// <summary>The user's picture. The box has the shape of the picture, so nothing is stretched.</summary>
+    public sealed record PictureItem(LabelImage Image, MmRect Box) : PageItem
+    {
+        public override PageItem Move(double right, double down) => this with { Box = Box.Move(right, down) };
     }
 
     /// <summary>Filled boxes: the bars of a barcode.</summary>

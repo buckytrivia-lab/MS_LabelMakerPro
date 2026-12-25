@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
+using Windows.UI.Text;
 
 namespace LabelMakerPro
 {
@@ -19,7 +20,8 @@ namespace LabelMakerPro
         public static double Millimetres(double units) => units * 25.4 / 96;
 
         /// <param name="hasPaper">False leaves the page without its white background: for a label that is drawn on something else.</param>
-        public static Canvas Make(PageDrawing drawing, bool hasPaper = true)
+        /// <param name="zoom">How much larger the page is shown on the screen. 0 for printing: then pictures have all their dots.</param>
+        public static Canvas Make(PageDrawing drawing, bool hasPaper = true, double zoom = 0)
         {
             // Rounding would move the labels to whole units, which are 0.26 mm.
             var page = new Canvas
@@ -30,7 +32,7 @@ namespace LabelMakerPro
                 FlowDirection = FlowDirection.LeftToRight,
                 UseLayoutRounding = false,
             };
-            foreach (var item in drawing.Items) page.Children.Add(Make(item));
+            foreach (var item in drawing.Items) page.Children.Add(Make(item, zoom));
             return page;
         }
 
@@ -38,7 +40,7 @@ namespace LabelMakerPro
 
         private static SolidColorBrush Brush(PageItem item) => new(item.Colour);
 
-        private static UIElement Make(PageItem item) => item switch
+        private static UIElement Make(PageItem item, double zoom) => item switch
         {
             OutlineItem outline => MakeOutline(outline),
             LineItem line => new Line
@@ -47,7 +49,9 @@ namespace LabelMakerPro
                 Stroke = Brush(line), StrokeThickness = Units(line.LineWidth), UseLayoutRounding = false,
             },
             ShapeItem shape => MakeShape(shape),
+            TextItem { Shape: { } letters } text => MakeLetters(text, letters),
             TextItem text => MakeText(text),
+            PictureItem picture => MakePicture(picture, zoom),
             BarsItem bars => MakeBars(bars),
             _ => throw new NotSupportedException(item.GetType().Name),
         };
@@ -82,9 +86,10 @@ namespace LabelMakerPro
             var block = new TextBlock
             {
                 Text = text.Text,
-                FontFamily = new FontFamily(LabelFont.Name),
+                FontFamily = new FontFamily(text.Face.Name),
                 FontSize = text.Size * 96 / 72,
-                FontWeight = text.IsBold ? FontWeights.Bold : FontWeights.Normal,
+                FontWeight = text.Face.IsBold ? FontWeights.Bold : FontWeights.Normal,
+                FontStyle = text.Face.IsItalic ? FontStyle.Italic : FontStyle.Normal,
                 Foreground = Brush(text),
                 CharacterSpacing = (int)Math.Round(text.Spacing * 1000),
                 // The text size of Windows is for the screen, not for labels.
@@ -94,11 +99,44 @@ namespace LabelMakerPro
             // LabelFont doesn't have these, and PDFsharp can't draw them.
             Typography.SetKerning(block, false);
             Typography.SetStandardLigatures(block, false);
+            Typography.SetContextualLigatures(block, false);
             Typography.SetContextualAlternates(block, false);
             block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Canvas.SetLeft(block, Units(text.Left));
             Canvas.SetTop(block, Units(text.Y) - block.BaselineOffset);
             return block;
+        }
+
+        // The same outlines as in the PDF.
+        private static Microsoft.UI.Xaml.Shapes.Path MakeLetters(TextItem text, ShapedText shape)
+        {
+            var (left, line, size) = (Units(text.Left), Units(text.Y), text.Size * 96 / 72);
+            var letters = new PathGeometry { FillRule = FillRule.Nonzero };
+            foreach (var figure in shape.Figures)
+            {
+                var points = new PointCollection();
+                foreach (var point in figure.Curves) points.Add(Place(point));
+                letters.Figures.Add(new()
+                {
+                    StartPoint = Place(figure.Start), IsClosed = true, Segments = { new PolyBezierSegment { Points = points } },
+                });
+            }
+            return new() { Data = letters, Fill = Brush(text), UseLayoutRounding = false };
+
+            Point Place(MmPoint point) => new(left + point.X * size, line + point.Y * size);
+        }
+
+        private static Image MakePicture(PictureItem picture, double zoom)
+        {
+            var box = Units(picture.Box);
+            var image = new Image
+            {
+                Source = picture.Image.GetSource(zoom > 0 ? box.Width * zoom : double.MaxValue),
+                Width = box.Width, Height = box.Height, Stretch = Stretch.Fill, UseLayoutRounding = false,
+            };
+            Canvas.SetLeft(image, box.X);
+            Canvas.SetTop(image, box.Y);
+            return image;
         }
 
         private static Microsoft.UI.Xaml.Shapes.Path MakeBars(BarsItem bars)

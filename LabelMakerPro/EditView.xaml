@@ -4,12 +4,14 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:LabelMakerPro"
-    IsTabStop="False">
+    IsTabStop="False"
+    SizeChanged="OnSizeChanged">
 
     <Grid Margin="24,18">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="FieldsColumn" Width="314" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition x:Name="LookColumn" Width="282" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -26,24 +28,54 @@
             Padding="3,0,24,18"
             HorizontalScrollMode="Disabled"
             VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="Fields" Spacing="13" />
+            <StackPanel Spacing="20">
+                <StackPanel x:Name="Fields" Spacing="13" />
+                <!-- The Look panel is here in a small window, see OnSizeChanged. -->
+                <Border
+                    x:Name="LookBelow"
+                    Padding="0,16,0,0"
+                    BorderBrush="{ThemeResource LineBrush}"
+                    BorderThickness="0,1,0,0"
+                    Visibility="Collapsed" />
+            </StackPanel>
         </ScrollViewer>
 
         <Grid
             x:Name="PreviewPart"
             Grid.RowSpan="2"
             Grid.Column="1"
+            AllowDrop="True"
             Background="{ThemeResource PreviewBrush}"
             CornerRadius="6"
+            DragOver="OnDragOver"
+            Drop="OnDrop"
             SizeChanged="OnPreviewSizeChanged">
             <StackPanel VerticalAlignment="Center" Spacing="14">
-                <local:LabelPicture x:Name="Preview" HorizontalAlignment="Center" />
+                <local:LabelPicture
+                    x:Name="Preview"
+                    HorizontalAlignment="Center"
+                    Clicked="OnPreviewClicked" />
                 <TextBlock
                     x:Name="SizeText"
+                    Margin="16,0"
                     HorizontalAlignment="Center"
                     HorizontalTextAlignment="Center"
                     Style="{StaticResource QuietTextStyle}" />
             </StackPanel>
         </Grid>
+
+        <ScrollViewer
+            x:Name="LookPart"
+            Grid.RowSpan="2"
+            Grid.Column="2"
+            Margin="17,0,-14,-18"
+            Padding="3,0,24,18"
+            HorizontalScrollMode="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <local:LookPanel
+                x:Name="Look"
+                Changed="OnLookChanged"
+                ChoiceChanged="OnChoiceChanged" />
+        </ScrollViewer>
     </Grid>
 </UserControl>

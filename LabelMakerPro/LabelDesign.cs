@@ -3,6 +3,7 @@ namespace LabelMakerPro
     public enum DesignKind
     {
         Address,
+        ReturnAddress,
         PriceTag,
         OfferTag,
         Barcode,
@@ -67,6 +68,7 @@ namespace LabelMakerPro
         public static IReadOnlyList<LabelDesign> All { get; } = new List<LabelDesign>
         {
             new(DesignKind.Address, DesignGroup.Address, LabelField.Address),
+            new(DesignKind.ReturnAddress, DesignGroup.Address, LabelField.Address),
             new(DesignKind.PriceTag, DesignGroup.PriceTags,
                 LabelField.ProductName, LabelField.Details, LabelField.Price, LabelField.Barcode),
             new(DesignKind.OfferTag, DesignGroup.PriceTags,
@@ -86,6 +88,12 @@ namespace LabelMakerPro
         /// <summary>The field with the text of the barcode or QR code. Null if the design has none.</summary>
         public LabelField? CodeField =>
             Fields.Contains(LabelField.Barcode) ? LabelField.Barcode : Fields.Contains(LabelField.QrText) ? LabelField.QrText : null;
+
+        /// <summary>The offer panel, the band, the strip or the ring. The user can change its colour.</summary>
+        public bool HasColouredPart => Kind is DesignKind.OfferTag or DesignKind.NameBadge or DesignKind.FileLabel or DesignKind.RoundJar;
+
+        /// <summary>There is a place for a picture, also while the user has none.</summary>
+        public bool HasPicturePlace => Kind == DesignKind.ReturnAddress;
 
         /// <summary>Its box has several lines.</summary>
         public static bool HasLines(LabelField field) => field is LabelField.Address or LabelField.BlankText;

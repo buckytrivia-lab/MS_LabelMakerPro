@@ -12,7 +12,7 @@ namespace LabelMakerPro
         public string Name => design.Name;
 
         public DrawnLabel Label { get; } = LabelLayout.Make(
-            design, new(), design.Kind == DesignKind.RoundJar ? Round : Usual, LabelView.Sample);
+            design, new(), LabelLook.Original, design.Kind == DesignKind.RoundJar ? Round : Usual, LabelView.Sample);
 
         /// <summary>What a screen reader says.</summary>
         public override string ToString() => Name;

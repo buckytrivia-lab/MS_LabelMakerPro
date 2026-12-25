@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.LookPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    IsTabStop="False">
+
+    <StackPanel Spacing="13">
+        <StackPanel x:Name="WordsPart" Spacing="13">
+            <TextBlock
+                x:Name="TitleText"
+                AutomationProperties.HeadingLevel="Level2"
+                FontSize="17"
+                FontWeight="SemiBold"
+                Foreground="{ThemeResource TextBrush}"
+                TextWrapping="Wrap" />
+            <ComboBox
+                x:Name="WhatList"
+                AutomationProperties.Name="{x:Bind local:Messages.WhatToChange}"
+                SelectionChanged="OnWhat"
+                Style="{StaticResource ListStyle}" />
+
+            <!-- Not for a coloured part. -->
+            <StackPanel x:Name="LettersPart" Spacing="13">
+                <StackPanel Spacing="5">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind local:Messages.Font}" />
+                    <ComboBox
+                        x:Name="FontList"
+                        AutomationProperties.Name="{x:Bind local:Messages.Font}"
+                        SelectionChanged="OnFont"
+                        Style="{StaticResource ListStyle}" />
+                    <TextBlock x:Name="FontNote" Style="{StaticResource QuietTextStyle}" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                    <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind local:Messages.TextSize}" />
+                    <ComboBox
+                        x:Name="SizeList"
+                        AutomationProperties.Name="{x:Bind local:Messages.TextSize}"
+                        SelectionChanged="OnSize"
+                        Style="{StaticResource ListStyle}" />
+                    <TextBlock x:Name="SizeNote" Style="{StaticResource QuietTextStyle}" />
+                </StackPanel>
+                <Border Style="{StaticResource SegmentsStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <ToggleButton
+                            x:Name="BoldButton"
+                            AutomationProperties.Name="{x:Bind local:Messages.Bold}"
+                            Click="OnBold"
+                            Style="{StaticResource SwitchStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="14" Glyph="&#xE8DD;" />
+                                <TextBlock Text="{x:Bind local:Messages.Bold}" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton
+                            x:Name="ItalicButton"
+                            Grid.Column="1"
+                            AutomationProperties.Name="{x:Bind local:Messages.Italic}"
+                            Click="OnItalic"
+                            Style="{StaticResource SwitchStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="14" Glyph="&#xE8DB;" />
+                                <TextBlock Text="{x:Bind local:Messages.Italic}" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource SegmentsStyle}">
+                    <Grid x:Name="Sides" AutomationProperties.Name="{x:Bind local:Messages.PlaceOfWords}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton
+                            x:Name="LeftButton"
+                            AutomationProperties.Name="{x:Bind local:Messages.Left}"
+                            Checked="OnSide"
+                            GroupName="WordSide"
+                            Style="{StaticResource SegmentStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="13" Glyph="&#xE8E4;" />
+                                <TextBlock FontSize="13" Text="{x:Bind local:Messages.Left}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton
+                            x:Name="CentreButton"
+                            Grid.Column="1"
+                            AutomationProperties.Name="{x:Bind local:Messages.Centre}"
+                            Checked="OnSide"
+                            GroupName="WordSide"
+                            Style="{StaticResource SegmentStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="13" Glyph="&#xE8E3;" />
+                                <TextBlock FontSize="13" Text="{x:Bind local:Messages.Centre}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton
+                            x:Name="RightButton"
+                            Grid.Column="2"
+                            AutomationProperties.Name="{x:Bind local:Messages.Right}"
+                            Checked="OnSide"
+                            GroupName="WordSide"
+                            Style="{StaticResource SegmentStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="13" Glyph="&#xE8E2;" />
+                                <TextBlock FontSize="13" Text="{x:Bind local:Messages.Right}" />
+                            </StackPanel>
+                        </RadioButton>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Spacing="5">
+                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind local:Messages.Colour}" />
+                <local:ColourRow x:Name="Colours" />
+            </StackPanel>
+            <Border Height="1" Background="{ThemeResource LineBrush}" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <Button
+                x:Name="AddPictureButton"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{x:Bind local:Messages.AddPicture}"
+                Click="OnPickPicture"
+                Style="{StaticResource PlainButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <FontIcon FontSize="16" Glyph="&#xE8B9;" />
+                    <TextBlock Text="{x:Bind local:Messages.AddPicture}" />
+                </StackPanel>
+            </Button>
+            <!-- Only with a picture. -->
+            <StackPanel x:Name="PicturePart" Spacing="8" Visibility="Collapsed">
+                <TextBlock Style="{StaticResource LabelStyle}" Text="{x:Bind local:Messages.YourPicture}" />
+                <Border Style="{StaticResource SegmentsStyle}">
+                    <Grid x:Name="Places" AutomationProperties.Name="{x:Bind local:Messages.PlaceOfPicture}" />
+                </Border>
+                <Border Style="{StaticResource SegmentsStyle}">
+                    <Grid x:Name="PictureSizes" AutomationProperties.Name="{x:Bind local:Messages.SizeOfPicture}" />
+                </Border>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        x:Name="ChangePictureButton"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{x:Bind local:Messages.ChangePictureLong}"
+                        Click="OnPickPicture"
+                        Content="{x:Bind local:Messages.ChangePicture}"
+                        Style="{StaticResource PlainButtonStyle}" />
+                    <Button
+                        x:Name="RemovePictureButton"
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{x:Bind local:Messages.RemovePictureLong}"
+                        Click="OnRemovePicture"
+                        Content="{x:Bind local:Messages.RemovePicture}"
+                        Style="{StaticResource PlainButtonStyle}" />
+                </Grid>
+                <TextBlock
+                    x:Name="PictureNote"
+                    Style="{StaticResource QuietTextStyle}"
+                    Text="{x:Bind local:Messages.PictureIsSmaller}"
+                    Visibility="Collapsed" />
+            </StackPanel>
+            <TextBlock
+                x:Name="PictureError"
+                FontSize="14"
+                Style="{StaticResource ErrorTextStyle}"
+                Visibility="Collapsed" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="15"
+                    Foreground="{ThemeResource TextBrush}"
+                    Text="{x:Bind local:Messages.Border}"
+                    TextWrapping="Wrap" />
+                <ToggleSwitch
+                    x:Name="BorderSwitch"
+                    Grid.Column="1"
+                    MinWidth="0"
+                    AutomationProperties.Name="{x:Bind local:Messages.Border}"
+                    OffContent=""
+                    OnContent=""
+                    Toggled="OnBorder" />
+            </Grid>
+            <local:ColourRow x:Name="BorderColours" Visibility="Collapsed" />
+        </StackPanel>
+
+        <Button
+            x:Name="OriginalButton"
+            HorizontalAlignment="Stretch"
+            Click="OnOriginal"
+            Style="{StaticResource PlainButtonStyle}">
+            <TextBlock x:Name="OriginalText" HorizontalTextAlignment="Center" TextWrapping="Wrap" />
+        </Button>
+    </StackPanel>
+</UserControl>

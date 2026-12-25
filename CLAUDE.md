@@ -25,6 +25,9 @@ Read this at the start of every session. Technical facts and test rules are in N
 - Describe every page once as a `PageDrawing`. `PdfPages` makes the PDF from it, `XamlPage` the printed page and the preview (`LabelPicture`).
 - What is on a label comes only from `LabelLayout`, for the preview, the printed page and the PDF. The three views have everything at the same places. Examples are never printed.
 - Measure label text only with `LabelFont`, and place it with `LabelStack`: at least 6 pt, never outside the label. Never stretch a design.
+- Every line of label text has a `LabelFace` from `LabelFont.For`. Lines that PDFsharp can't draw (Hindi, Telugu, Arabic, Chinese and others) are outlines from `LetterShapes` in all three views. Never draw such a line as normal text in only one of them. If no font has a letter, tell the user.
+- What the user changes is in a `LabelLook`, one for each design. Barcodes always stay black on white.
+- The user's picture is a `LabelImage`, a copy in the app's own folder. Never keep the path of the original file. The placeholder for a picture is never printed.
 - Prices are text: never change or calculate them.
 - Print with `SheetPrinter` and XAML shapes and text, never with an image of the page. Never scale a page to fit. Warn the user if `IsPaperRight` is false.
 - Make barcodes with `Barcode.Make` only. If one does not fit, tell the user: never squeeze it.
@@ -34,10 +37,11 @@ Read this at the start of every session. Technical facts and test rules are in N
 ## UI
 - Users are mostly older people and office clerks: plain words, clear text labels on buttons, no icon-only buttons for important actions.
 - Light theme is the default, dark is optional, accent is #0B5CBE.
-- All custom colours live in `Theme.xaml`, with the same keys for light, dark and high contrast. The colours printed on labels are there once, for every theme, and the code gets them through `LabelColours`. Styles are in `Styles.xaml`. No colours in pages or code.
+- All custom colours live in `Theme.xaml`, also those that the user can choose for a label, with the same keys for light, dark and high contrast. The colours printed on labels are there once, for every theme, and the code gets them through `LabelColours`. Styles are in `Styles.xaml`. No colours in pages or code.
 - The approved screens are in `design/`. Follow them. The folder is not in the app package.
 - All repeated user messages live in one place: `Messages.cs`, also the names and examples of the label fields. The app name is there and in Package.appxmanifest: change them together.
 - Never use NumberBox or spin buttons. Number fields are plain TextBoxes with one X button that resets the value (`ResetBox`). Fields for the words on a label are a `WordBox`. `Numbers` reads them: "38.1", "38,1" and "2 5/8" are all right.
+- A row of RadioButtons that is made for arrow keys uses `OneTabStop`.
 
 ## Files and folders
 - Never use Process.Start to open folders. Use Launcher.LaunchFolderAsync.

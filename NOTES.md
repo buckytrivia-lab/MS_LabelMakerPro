@@ -49,7 +49,7 @@
 - The accent is the app's own: Theme.xaml sets `SystemAccentColor` and its six shades.
 - Lowest contrast: text 5.1:1 (quiet text on the preview area, light), borders of controls 3.2:1 (light, on the background). Edges of labels on paper 3.6:1. `LineBrush` is fainter on purpose: it is only for dividing lines and the edges of cards, which also have a picture and text.
 - High contrast uses only the colours of Windows. Not tested yet.
-- Scroll bars stay visible: see the style in Styles.xaml.
+- Scroll bars stay visible: see the style in Styles.xaml. `ScrollBars` draws them when a smaller window or more content makes them necessary: WinUI alone would wait for the first scrolling.
 
 ### Settings file (AppSettings.cs)
 - `settings.json` in LocalState, beside crash.log. In it: theme, units, last list and sheet, place of the window, own sizes in millimetres.
@@ -113,16 +113,42 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - WinUI's own X in a TextBox is hidden when the box gets the keyboard, not when it loads: a box that is hidden then has no parts yet.
 
 ### Design step (DesignView, LabelDesign.cs)
-- `LabelDesign.All` has the nine designs with their fields. Address is chosen at the start. A filter doesn't change the choice, and its name is at the bottom of the window.
+- `LabelDesign.All` has the ten designs with their fields. Address is chosen at the start. A filter doesn't change the choice, and its name is at the bottom of the window.
 - The pictures on the cards are real labels from `LabelLayout`, with the examples as words (`LabelView.Sample`).
-- The filter buttons are one Tab stop. That turns off WinUI's own arrow keys, so DesignView handles them.
+- The filter buttons are one Tab stop. That turns off WinUI's own arrow keys, so `OneTabStop` handles them. The Look panel uses it too.
 
 ### Edit step (EditView, WordBox, LabelWords.cs)
 - `LabelWords` keeps the words of all designs by field, until New label or until the app closes. Designs with the same `LabelField` share its words. Price and New price are the same field.
 - OFFER and Before are in their boxes from the start and are printed. They don't count as something typed.
-- An empty field keeps its place on the label: the preview shows the example there, and the printed label has nothing there. So nothing moves between the preview and the paper.
-- Barcode: no number means no barcode, and the text gets the room. Only while nothing at all is typed, or while a number is wrong, the pale example is in its place.
-- Next is off while nothing is typed and while the barcode is wrong or doesn't fit. A text that is too long doesn't turn it off: it is printed as in the preview, with "...".
+- While nothing is typed, the preview shows all examples. From the first word on, empty fields are gone from the label, in the preview and in print, and the other words use their room (up to 35 % larger). The examples stay in the boxes.
+- Barcode: the same. Only while a number is wrong, the pale example is in its place. Blank never shows an example of a barcode.
+- Offer price tag: the thin line needs both prices, and "Before" needs an old price. A panel without words is left out, and with only prices the whole label is the panel.
+- Next is off while there is nothing to print (a picture alone is enough) and while the barcode is wrong or doesn't fit. A text that is too long doesn't turn it off: it is printed as in the preview, with "...".
+
+### Look panel (LookPanel, ColourRow, LabelLook.cs, LabelColours.cs)
+- `LabelLooks` keeps one `LabelLook` for each design, until New label or until the app closes. Null in a `WordLook` means: as in the design.
+- Below a width of 980 for the Edit step, the panel is below the fields. The limit grows with the text size of Windows.
+- Fonts: the ten in `LabelFont.Choices` that are installed with all four faces and whose licence bits (fsType) allow them in a PDF.
+- A chosen size counts before the sizes of the other texts: those shrink first, down to 62 %. If it still doesn't fit, the largest size in half points is used and the panel says so. "Automatic" is the size of the design.
+- The first line of an address is bold while Bold is off. Bold makes all lines bold.
+- Words on a coloured part: if the user changed the colour of the part and not that of the words, `LabelColours.ReadableOn` takes black or white.
+- Border: 1 mm inside the edge, less on tiny labels, at most 0.4 mm thick.
+- Back to the original look keeps the picture. Its undo works until the next change.
+
+### Picture (LabelImage.cs, PictureMark.cs)
+- PNG, JPG and BMP, by content and not by file name. At most 100 MB and 400 million dots. Files with a missing end are refused, because Windows would show half a picture.
+- It is turned as the phone says, made smaller to 2000 dots on the longer side, and written again as PNG or JPG in `LocalState\Pictures`. So no place or camera data stays in it.
+- The copy is deleted with Remove, Change and New label. After closing the app it is left, and the next start deletes it (`RemoveOld`). A copy that another window uses is locked.
+- One picture for each design, in the white part of the label. If there is no room it gets smaller, at least 4 mm on the longer side where the label is large enough, and the panel says so.
+- Return address with logo: without a picture, the pale placeholder is in the preview only. Its room stays free in print, so that both are the same.
+- Drop: `EditView.DropAsync` has the whole code without the events of Windows. Test that, never with a real drag.
+
+### Other languages (LabelFont.cs, LetterShapes.cs)
+- PDFsharp draws one letter after the other from one font. So only Latin, Greek and Cyrillic lines that the font has completely are real text. All other lines are shaped by Windows (Uniscribe) and drawn as outlines, the same ones in the preview, on the printed page and in the PDF. They are sharp at every size, but such a line can't be searched or copied in the PDF.
+- Fonts for missing letters: Segoe UI, Nirmala UI and others, all from Windows. Chinese characters: Japanese font if there is kana on the label, Korean with hangul, otherwise by the languages of Windows, and Simplified Chinese if those say nothing.
+- Right to left: the first text of a stack that has a direction decides. Its words then stand on the right, unless the user chose a side. The barcode and the panels keep their places.
+- Letters that no font has are empty boxes, and the message is below the field.
+- Compared with the text of WinUI itself (30 pt): Hindi, Telugu, Arabic, Russian and Greek have the same shapes and the same width within 2 of 575 units, Japanese within 2.4. In Chinese, digits and spaces come from Segoe UI and not from the Chinese font, so the line is 1 to 2 % shorter.
 
 ### How a label is arranged (LabelLayout.cs, LabelStack.cs, LabelPanel.cs)
 - `LabelLayout` has some arrangements for each design, for wide (2.2 : 1 and more), normal, tall (less than 1.2 : 1) and round labels. It takes the first good one: the barcode fits, no text is shortened, no word is broken and all text has at least 62 % of its normal size. If none is good, the best one.
@@ -142,7 +168,7 @@ Which designs don't fit, with the example words (calculated). "Barcode" means th
 | Barcode label and Blank, with EAN-13 | A4 35 round; Letter 80, 20 round: barcode |
 | QR code label, short web address | Letter 80: barcode |
 | Round jar label | A4 65, Letter 80: text shortened or left out |
-| Address, Name badge, File label | fit everywhere |
+| Address, Return address, Name badge, File label | fit everywhere |
 
 Without a barcode the price tags, the barcode label and Blank fit everywhere. A Code 128 with 22 letters needs a label about 75 mm wide.
 
@@ -152,7 +178,7 @@ Without a barcode the price tags, the barcode label and Blank fit everywhere. A 
 ### Pages: one drawing, two outputs
 - `PageDrawing` says what is on a page, in millimetres. `PdfPages` makes the PDF from it and `XamlPage` the printed page. Add new kinds of content to both.
 - `PageDrawing.FullSheet` puts one label in every place of a sheet. The Print step will use it.
-- Text is Segoe UI from the Windows fonts folder, in both. PDFsharp finds no fonts by itself, so `LabelFont` has a font resolver.
+- Text is Segoe UI unless the user chose another font. PDFsharp finds no fonts by itself, so `LabelFont` has a font resolver, which gets the font files from Windows.
 - `LabelFont` adds up the letter widths from the font. XamlPage turns off kerning and ligatures, because PDFsharp has none. Both start a text at `TextItem.Left`, so centred text is at the same place too.
 - Room between letters: CharacterSpacing in XAML, one letter after the other in the PDF.
 - The PDF asks PDF programs to print at the real size (PrintScaling None). Not every program follows that.
@@ -195,6 +221,15 @@ M3A, the nine designs on the sheet of 21, with normal and with very long words (
 | Printed with A against the PDF | 0.127 mm |
 
 All lines break at the same places. All 12 barcodes (EAN-13, UPC-A, Code 128, QR) were read at 300 dpi from both.
+
+M3B, 21 different labels on the sheet of 21: the ten designs, the seven languages, pictures, borders, other fonts and very long words:
+
+| | Largest difference |
+|-|-|
+| Preview against the PDF | 0.085 mm |
+| Printed with A against the PDF | 0.085 mm |
+
+All 14 barcodes were read from both. Calculated: 57,800 labels (ten designs, every sheet, with and without empty fields, a picture in each place, sizes from 6 to 96 pt, very long words, Hindi, Arabic and Japanese) without an error. The label needs about 30 ms at most for each keystroke.
 
 ### Barcodes (Barcode.cs)
 - ZXing.Net only gives the pattern. The bars are drawn as shapes.
@@ -258,6 +293,10 @@ When the designs, `LabelLayout`, `LabelStack`, `LabelFont` or the page code chan
 - [ ] Barcode messages: too short, last digit added, correct, wrong last digit, letters, too long, does not fit.
 - [ ] Words stay after Back and after another design. New label asks, Cancel is the default.
 - [ ] Design and Edit by keyboard only.
+- [ ] Every control of the Look panel; clicking words, the coloured part and the ring; the looks after Back and another design; original look and its undo.
+- [ ] Pictures: PNG, JPG, BMP, a phone picture, transparent parts, very large, damaged, wrong kind, two files. Drop with `DropAsync` only. No copy is left in `LocalState\Pictures` after Remove, New label and a restart.
+- [ ] Hindi, Telugu, Chinese, Japanese, Arabic, Russian and Greek in all three views, and a letter that no font has.
+- [ ] The scroll bars show right after the window gets smaller.
 
 To test from outside without code in the app: UI Automation in PowerShell. The x:Name of a control is its AutomationId, except for the boxes of My own size, which are found by their name ("Label width, in millimetres"). Take pictures with PrintWindow and flag 2.
 

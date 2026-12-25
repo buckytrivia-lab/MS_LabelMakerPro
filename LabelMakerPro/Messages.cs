@@ -36,7 +36,7 @@ namespace LabelMakerPro
         public const string NotBuiltYet = "This step is built in M4.";
 
         public const string StartNewTitle = "Start a new label?";
-        public const string StartNewText = "The words you typed will be lost.";
+        public const string StartNewText = "The words you typed and your changes will be lost.";
         public const string StartNew = "Start a new label";
 
         // ---- The Design step ----
@@ -60,6 +60,7 @@ namespace LabelMakerPro
         public static string DesignName(DesignKind kind) => kind switch
         {
             DesignKind.Address => "Address",
+            DesignKind.ReturnAddress => "Return address with logo",
             DesignKind.PriceTag => "Price tag with barcode",
             DesignKind.OfferTag => "Offer price tag",
             DesignKind.Barcode => "Barcode label",
@@ -108,6 +109,7 @@ namespace LabelMakerPro
         {
             LabelField.ProductName when design == DesignKind.Barcode => "Steel Bolt M8 × 40",
             LabelField.Barcode when design == DesignKind.Barcode && barcode == BarcodeKind.Ean13 => "5012345678900",
+            LabelField.Address when design == DesignKind.ReturnAddress => "Green Valley\nFarm Shop\n4 Station Road\nOakford OX4 7TD",
             LabelField.Address => "Riverside Books\n12 Mill Lane\nOakford\nOX4 2AB",
             LabelField.ProductName => "Ceramic Mug",
             LabelField.Details => "350 ml, blue",
@@ -169,8 +171,84 @@ namespace LabelMakerPro
             BarcodeProblem.TooLong => $"This is too long. Use up to {Barcode.MaxCode128Length} letters and digits",
             BarcodeProblem.DoesNotFit =>
                 "This label is too small for this barcode. Choose a bigger sheet, or use a shorter code.",
+            BarcodeProblem.NoRoomBesidePicture =>
+                "There is no room for this barcode beside your picture. Put the picture at another place, or remove it.",
             _ => "",
         };
+
+        public const string ClickWords = "Click any words on the label to change how they look.";
+        public const string LettersMissing =
+            "This PC has no font for some of these letters. They would be printed as empty boxes. Please use other letters.";
+
+        // ---- The Look panel ----
+
+        public const string WhatToChange = "What do you want to change?";
+        public const string Look = "Look";
+        public const string Font = "Font";
+        public const string TextSize = "Size";
+        public const string Automatic = "Automatic";
+        public const string Bold = "Bold";
+        public const string Italic = "Italic";
+        public const string PlaceOfWords = "Place of the words";
+        public const string Left = "Left";
+        public const string Centre = "Centre";
+        public const string Right = "Right";
+        public const string Top = "Top";
+        public const string Colour = "Colour";
+        public const string MoreColours = "More colours";
+        public const string ColourCode = "Or type a colour code";
+        public const string ColourCodeExample = "#1F6B47";
+        public const string UseColour = "Use this colour";
+        public const string WrongColourCode = "Type # and 6 letters or digits, such as #1F6B47.";
+        public const string Border = "Border around label";
+        public const string BorderColour = "Colour of the border";
+        public const string OriginalLook = "Back to the original look";
+        public const string UndoOriginalLook = "Undo: bring my changes back";
+
+        /// <param name="what">The name of a field or of a coloured part.</param>
+        public static string LookOf(string what) => $"{Look}: {char.ToLowerInvariant(what[0])}{what[1..]}";
+
+        /// <summary>The part of a design whose colour can be changed.</summary>
+        public static string PartName(DesignKind design) => design switch
+        {
+            DesignKind.OfferTag => "Coloured panel",
+            DesignKind.NameBadge => "Coloured band",
+            DesignKind.FileLabel => "Coloured strip",
+            _ => "Ring",
+        };
+
+        public static string Points(double size) => $"{size.ToString("0.#", CultureInfo.InvariantCulture)} pt";
+        public static string SizeIsSmaller(double size) => $"There is only room for {Points(size)}, so this size is used.";
+        public static string OtherFont(string font) => $"Letters that this font doesn't have are in {font}.";
+
+        /// <summary>For screen readers and tooltips.</summary>
+        /// <param name="key">From Theme.xaml, without "Label" and "Color".</param>
+        public static string ColourName(string key) => key switch
+        {
+            "Ink" => "Black",
+            "Paper" => "White",
+            // "DarkGrey" is "Dark grey".
+            _ => key[0] + string.Concat(key[1..].Select(letter => char.IsUpper(letter) ? $" {char.ToLowerInvariant(letter)}" : $"{letter}")),
+        };
+
+        public const string AddPicture = "Add logo or picture";
+        public const string YourPicture = "Your picture";
+        public const string PlaceOfPicture = "Place of the picture";
+        public const string SizeOfPicture = "Size of the picture";
+        public const string Small = "Small";
+        public const string Medium = "Medium";
+        public const string Large = "Large";
+        public const string ChangePicture = "Change";
+        public const string RemovePicture = "Remove";
+        public const string ChangePictureLong = "Change the picture";
+        public const string RemovePictureLong = "Remove the picture";
+        public const string DropPicture = "Put this picture on the label";
+        public const string PictureIsSmaller = "There is no room for a larger picture, so it is a little smaller.";
+        public const string PictureWrongKind = "This file can't be used. Choose a picture of the type PNG, JPG or BMP.";
+        public const string PictureDamaged = "This picture can't be opened. The file may be damaged. Try another one.";
+        public const string PictureTooLarge = "This picture is too large. Choose a smaller one.";
+        public const string OnePicture = "A label can have one picture. Drop only one file.";
+        public const string PickerFailed = "Windows can't show its window for choosing files now. Please try again.";
 
         // ---- The Sheet step ----
 
