@@ -1,23 +1,86 @@
+using Microsoft.UI;
+using Windows.UI;
+
 namespace LabelMakerPro
 {
     /// <summary>
-    /// What is on one page, in millimetres. PdfPages and XamlPage draw the same page from this, so that the PDF and
-    /// the printed page can't differ.
+    /// What is on one page, in millimetres. PdfPages and XamlPage draw the same page from this, so that the PDF, the
+    /// printed page and the preview can't differ.
     /// </summary>
-    public sealed record PageDrawing(double Width, double Height, IReadOnlyList<PageItem> Items);
+    public sealed record PageDrawing(double Width, double Height, IReadOnlyList<PageItem> Items)
+    {
+        /// <summary>A page with the same label in every place of the sheet.</summary>
+        /// <param name="label">The items of one label, from its top left corner.</param>
+        /// <param name="moveRight">Correction for the printer. Negative moves to the left.</param>
+        /// <param name="moveDown">Correction for the printer. Negative moves up.</param>
+        public static PageDrawing FullSheet(LabelSheet sheet, IReadOnlyList<PageItem> label, double moveRight = 0, double moveDown = 0) =>
+            new(sheet.PageWidth, sheet.PageHeight,
+                (from number in Enumerable.Range(1, sheet.Count)
+                 let place = sheet.GetLabel(number, moveRight, moveDown)
+                 from item in label
+                 select item.Move(place.X, place.Y)).ToList());
+    }
 
-    public abstract record PageItem;
+    public readonly record struct MmPoint(double X, double Y);
+
+    public abstract record PageItem
+    {
+        public Color Colour { get; init; } = Colors.Black;
+
+        /// <summary>The same thing at another place.</summary>
+        public abstract PageItem Move(double right, double down);
+    }
 
     /// <summary>The edge of a label. The middle of the line is exactly on the edge.</summary>
-    public sealed record OutlineItem(MmRect Box, LabelShape Shape, double CornerRadius, double LineWidth) : PageItem;
+    public sealed record OutlineItem(MmRect Box, LabelShape Shape, double CornerRadius, double LineWidth) : PageItem
+    {
+        public override PageItem Move(double right, double down) => this with { Box = Box.Move(right, down) };
+    }
 
-    public sealed record LineItem(double X1, double Y1, double X2, double Y2, double LineWidth) : PageItem;
+    public sealed record LineItem(double X1, double Y1, double X2, double Y2, double LineWidth) : PageItem
+    {
+        public override PageItem Move(double right, double down) =>
+            this with { X1 = X1 + right, X2 = X2 + right, Y1 = Y1 + down, Y2 = Y2 + down };
+    }
+
+    /// <summary>A filled shape with straight sides. Round corners are many short sides, see <see cref="LabelPanel"/>.</summary>
+    public sealed record ShapeItem(IReadOnlyList<MmPoint> Points) : PageItem
+    {
+        public override PageItem Move(double right, double down) =>
+            this with { Points = Points.Select(point => new MmPoint(point.X + right, point.Y + down)).ToList() };
+    }
+
+    public enum TextSide
+    {
+        Left,
+        Centre,
+        Right,
+    }
 
     /// <summary>One line of text. Y is the line that the letters stand on.</summary>
-    /// <param name="X">The left end of the text, or its middle if IsCentred.</param>
+    /// <param name="X">The left end of the text, its middle or its right end, as <paramref name="Side"/> says.</param>
     /// <param name="Size">The font size in points.</param>
-    public sealed record TextItem(string Text, double X, double Y, double Size, bool IsBold = false, bool IsCentred = false) : PageItem;
+    /// <param name="Spacing">Extra room between the letters, in parts of the font size.</param>
+    public sealed record TextItem(
+        string Text, double X, double Y, double Size, bool IsBold = false, TextSide Side = TextSide.Left, double Spacing = 0) : PageItem
+    {
+        /// <summary>In millimetres.</summary>
+        public double Width => LabelFont.Measure(Text, Size, IsBold, Spacing);
 
-    /// <summary>Filled black boxes: the bars of a barcode.</summary>
-    public sealed record BarsItem(IReadOnlyList<MmRect> Bars) : PageItem;
+        /// <summary>Where the text starts. Both outputs use it, so that a centred text can't be at two places.</summary>
+        public double Left => Side switch
+        {
+            TextSide.Centre => X - Width / 2,
+            TextSide.Right => X - Width,
+            _ => X,
+        };
+
+        public override PageItem Move(double right, double down) => this with { X = X + right, Y = Y + down };
+    }
+
+    /// <summary>Filled boxes: the bars of a barcode.</summary>
+    public sealed record BarsItem(IReadOnlyList<MmRect> Bars) : PageItem
+    {
+        public override PageItem Move(double right, double down) => this with { Bars = Bars.Select(bar => bar.Move(right, down)).ToList() };
+    }
 }

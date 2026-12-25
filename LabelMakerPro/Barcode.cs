@@ -45,14 +45,17 @@ namespace LabelMakerPro
         private const double MinCode128Bar = 0.25;
         private const double MinQrSquare = 0.4;
         private const double MaxBar = 0.66;
-        private const double MaxQrSquare = 1;
+        private const double MaxQrSquare = 5;
 
         private const double MinBarHeight = 10;
+
+        // The empty margin of a QR code on every side, in squares.
+        private const int QrMargin = 4;
 
         // One dot of a 300 dpi printer. Bars of whole dots all get the same width on 300 and 600 dpi printers.
         private const double PrinterDot = 25.4 / 300;
 
-        private const int MaxCode128Length = 80;
+        public const int MaxCode128Length = 80;
 
         // Under the bars, in bar widths: the room for the digits, the line they stand on and the longer bars.
         private const double TextRoom = 10;
@@ -93,12 +96,46 @@ namespace LabelMakerPro
             return value[^1] == GetCheckDigit(value[..^1]) ? BarcodeProblem.None : BarcodeProblem.WrongCheckDigit;
         }
 
+        /// <summary>The user has typed a number without its check digit, and the app has added it.</summary>
+        public static bool IsLastDigitAdded(BarcodeKind kind, string typed, out char digit)
+        {
+            digit = ' ';
+            if (kind is not (BarcodeKind.Ean13 or BarcodeKind.UpcA) || Check(kind, typed, out var full) != BarcodeProblem.None) return false;
+            digit = full[^1];
+            return full.Length > typed.Trim().Length;
+        }
+
+        /// <summary>What the last digit of a full number has to be.</summary>
+        public static char GetRightLastDigit(string full) => GetCheckDigit(full[..^1]);
+
         // From the right, the digits count 3, 1, 3, 1 and so on.
         private static char GetCheckDigit(string digits)
         {
             var sum = 0;
             for (var i = 0; i < digits.Length; i++) sum += (digits[^(i + 1)] - '0') * (i % 2 == 0 ? 3 : 1);
             return (char)('0' + (10 - sum % 10) % 10);
+        }
+
+        /// <summary>The smallest space that the barcode fits in, with its empty margins.</summary>
+        /// <returns>Null if the value is not good.</returns>
+        public static (double Width, double Height)? GetSmallest(BarcodeKind kind, string? value)
+        {
+            if (Check(kind, value, out var full) != BarcodeProblem.None) return null;
+            try
+            {
+                if (kind == BarcodeKind.Qr)
+                {
+                    var side = (EncodeQr(full).Width + 2 * QrMargin) * MinQrSquare;
+                    return (side, side);
+                }
+                var bar = GetThinnest(kind);
+                var (left, right) = GetMargins(kind);
+                return ((left + EncodeBars(kind, full).Length + right) * bar, MinBarHeight + TextRoom * bar);
+            }
+            catch (WriterException)
+            {
+                return null;
+            }
         }
 
         /// <summary>Draws the barcode as large as possible in the middle of the space, with its empty margins inside.</summary>
@@ -128,24 +165,39 @@ namespace LabelMakerPro
             return whole >= min ? whole : width;
         }
 
+        private static double GetThinnest(BarcodeKind kind) => kind == BarcodeKind.Code128 ? MinCode128Bar : MinRetailBar;
+
+        // The empty margins that each kind needs, in bar widths.
+        private static (int Left, int Right) GetMargins(BarcodeKind kind) => kind switch
+        {
+            BarcodeKind.Ean13 => (11, 7),
+            BarcodeKind.UpcA => (9, 9),
+            _ => (10, 10),
+        };
+
+        // UPC-A is the EAN-13 with a 0 in front.
+        private static bool[] EncodeBars(BarcodeKind kind, string value) => kind == BarcodeKind.Code128
+            ? new Code128Writer().encode(value)
+            : new EAN13Writer().encode(kind == BarcodeKind.UpcA ? "0" + value : value);
+
+        private static ByteMatrix EncodeQr(string value)
+        {
+            // UTF-8 only where it is needed: some older scanners don't know it.
+            var hints = new Dictionary<EncodeHintType, object>();
+            if (value.Any(letter => letter > '\u007e')) hints[EncodeHintType.CHARACTER_SET] = "UTF-8";
+            return Encoder.encode(value, ErrorCorrectionLevel.M, hints).Matrix;
+        }
+
         private static BarcodeResult MakeBars(BarcodeKind kind, string value, MmRect space)
         {
-            // UPC-A is the EAN-13 with a 0 in front.
-            var bars = kind == BarcodeKind.Code128
-                ? new Code128Writer().encode(value)
-                : new EAN13Writer().encode(kind == BarcodeKind.UpcA ? "0" + value : value);
-
-            // The empty margins that each kind needs, in bar widths.
-            var (left, right) = kind switch
-            {
-                BarcodeKind.Ean13 => (11, 7),
-                BarcodeKind.UpcA => (9, 9),
-                _ => (10, 10),
-            };
+            var bars = EncodeBars(kind, value);
+            var (left, right) = GetMargins(kind);
             var count = left + bars.Length + right;
-            var bar = GetBarWidth(space.Width, count, kind == BarcodeKind.Code128 ? MinCode128Bar : MinRetailBar, MaxBar);
+            // Wider bars also need more height for their digits.
+            var room = Math.Min(space.Width, (space.Height - MinBarHeight) / TextRoom * count);
+            var bar = GetBarWidth(room, count, GetThinnest(kind), MaxBar);
             var height = space.Height - TextRoom * bar;
-            if (bar == 0 || height < MinBarHeight) return Bad(BarcodeProblem.DoesNotFit, value);
+            if (bar == 0) return Bad(BarcodeProblem.DoesNotFit, value);
 
             var box = new MmRect(space.X + (space.Width - count * bar) / 2, space.Y, count * bar, space.Height);
             var start = box.X + left * bar;
@@ -164,12 +216,14 @@ namespace LabelMakerPro
             var size = TextSize * bar * 72 / 25.4;
             if (kind == BarcodeKind.Code128)
             {
-                items.Add(new TextItem(value, start + bars.Length * bar / 2, line, Math.Min(size, 9), IsCentred: true));
+                // Two digits share one pattern, so a long number can be wider than its bars.
+                size = Math.Min(Math.Min(size, 9), size * box.Width / LabelFont.Measure(value, size, false));
+                items.Add(new TextItem(value, box.X + box.Width / 2, line, size, Side: TextSide.Centre));
             }
             else
             {
                 for (var i = 0; i < value.Length; i++)
-                    items.Add(new TextItem(value[i].ToString(), start + GetDigitMiddle(kind, i) * bar, line, size, IsCentred: true));
+                    items.Add(new TextItem(value[i].ToString(), start + GetDigitMiddle(kind, i) * bar, line, size, Side: TextSide.Centre));
             }
             return new(BarcodeProblem.None, value, items, bar, box);
         }
@@ -189,13 +243,8 @@ namespace LabelMakerPro
 
         private static BarcodeResult MakeQr(string value, MmRect space)
         {
-            // UTF-8 only where it is needed: some older scanners don't know it.
-            var hints = new Dictionary<EncodeHintType, object>();
-            if (value.Any(letter => letter > '\u007e')) hints[EncodeHintType.CHARACTER_SET] = "UTF-8";
-            var squares = Encoder.encode(value, ErrorCorrectionLevel.M, hints).Matrix;
-
-            const int margin = 4;
-            var count = squares.Width + 2 * margin;
+            var squares = EncodeQr(value);
+            var count = squares.Width + 2 * QrMargin;
             var square = GetBarWidth(Math.Min(space.Width, space.Height), count, MinQrSquare, MaxQrSquare);
             if (square == 0) return Bad(BarcodeProblem.DoesNotFit, value);
 
@@ -209,7 +258,7 @@ namespace LabelMakerPro
                     if (squares[i, row] != 1) continue;
                     var first = i;
                     while (i + 1 < squares.Width && squares[i + 1, row] == 1) i++;
-                    boxes.Add(new(box.X + (margin + first) * square, box.Y + (margin + row) * square, (i + 1 - first) * square, square));
+                    boxes.Add(new(box.X + (QrMargin + first) * square, box.Y + (QrMargin + row) * square, (i + 1 - first) * square, square));
                 }
             }
             return new(BarcodeProblem.None, value, new PageItem[] { new BarsItem(boxes) }, square, box);

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.WordBox"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <StackPanel Spacing="5">
+        <TextBlock x:Name="HeaderText" Style="{StaticResource LabelStyle}" />
+        <TextBox
+            x:Name="Box"
+            Padding="11,7,8,6"
+            Style="{StaticResource BoxStyle}"
+            TextChanged="OnTextChanged" />
+        <Grid x:Name="NotePart" ColumnSpacing="7" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <FontIcon
+                x:Name="GoodIcon"
+                Margin="0,3,0,0"
+                VerticalAlignment="Top"
+                AutomationProperties.AccessibilityView="Raw"
+                FontSize="14"
+                Foreground="{ThemeResource GoodTextBrush}"
+                Glyph="&#xE930;" />
+            <TextBlock x:Name="GoodText" Grid.Column="1" Style="{StaticResource GoodTextStyle}" />
+            <TextBlock x:Name="HintText" Grid.ColumnSpan="2" Style="{StaticResource QuietTextStyle}" />
+            <TextBlock x:Name="WrongText" Grid.ColumnSpan="2" FontSize="14" Style="{StaticResource ErrorTextStyle}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

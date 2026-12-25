@@ -17,6 +17,21 @@
     <Color x:Key="SystemAccentColorLight2">#7DB4F7</Color>
     <Color x:Key="SystemAccentColorLight3">#A3CBF9</Color>
 
+    <!-- What is printed on labels, so it is the same in every theme. The code gets them through LabelColours. -->
+    <Color x:Key="LabelInkColor">#000000</Color>
+    <Color x:Key="LabelDetailsColor">#444444</Color>
+    <Color x:Key="LabelHeadingColor">#555555</Color>
+    <Color x:Key="LabelOfferColor">#FFC93C</Color>
+    <Color x:Key="LabelOnOfferColor">#3B2A00</Color>
+    <Color x:Key="LabelOfferPriceColor">#1D1600</Color>
+    <Color x:Key="LabelBandColor">#0B5CBE</Color>
+    <Color x:Key="LabelOnBandColor">#FFFFFF</Color>
+    <Color x:Key="LabelStripColor">#E8A317</Color>
+    <!-- Examples in the preview, never printed: on white, on the yellow panel and on the blue band. -->
+    <Color x:Key="LabelExampleColor">#A9AFB9</Color>
+    <Color x:Key="LabelExampleOnOfferColor">#B59A55</Color>
+    <Color x:Key="LabelExampleOnBandColor">#8DB4E4</Color>
+
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
             <!-- Surfaces. PageBrush is the page with the steps, PreviewBrush the area around a picture of a sheet. -->
@@ -30,6 +45,7 @@
             <SolidColorBrush x:Key="TextBrush" Color="#1B1F27" />
             <SolidColorBrush x:Key="QuietTextBrush" Color="#586172" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#B42323" />
+            <SolidColorBrush x:Key="GoodTextBrush" Color="#0F7038" />
             <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
             <SolidColorBrush x:Key="AccentBrush" Color="#0B5CBE" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="#0A53AB" />
@@ -103,6 +119,20 @@
             <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="PageBrush" />
             <StaticResource x:Key="ToolTipBackgroundBrush" ResourceKey="PageBrush" />
             <StaticResource x:Key="ContentDialogBackground" ResourceKey="BackgroundBrush" />
+            <StaticResource x:Key="ComboBoxForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundFocused" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPointerOver" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPressed" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxDropDownForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="ComboBoxBackground" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="ControlHoverBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="ControlPressedBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="PageBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="LineBrush" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Default">
@@ -117,6 +147,7 @@
             <SolidColorBrush x:Key="TextBrush" Color="#F2F4F8" />
             <SolidColorBrush x:Key="QuietTextBrush" Color="#B1B9C7" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#F49A9A" />
+            <SolidColorBrush x:Key="GoodTextBrush" Color="#7BD79C" />
             <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
             <SolidColorBrush x:Key="AccentBrush" Color="#7DB4F7" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="#93C1F8" />
@@ -190,6 +221,20 @@
             <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="PageBrush" />
             <StaticResource x:Key="ToolTipBackgroundBrush" ResourceKey="PageBrush" />
             <StaticResource x:Key="ContentDialogBackground" ResourceKey="BackgroundBrush" />
+            <StaticResource x:Key="ComboBoxForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundFocused" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPointerOver" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPressed" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxDropDownForeground" ResourceKey="TextBrush" />
+            <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="QuietTextBrush" />
+            <StaticResource x:Key="ComboBoxBackground" ResourceKey="ControlFillBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="ControlHoverBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="ControlPressedBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="PageBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="LineBrush" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
@@ -205,6 +250,7 @@
             <SolidColorBrush x:Key="TextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="QuietTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GoodTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
             <SolidColorBrush x:Key="AccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />

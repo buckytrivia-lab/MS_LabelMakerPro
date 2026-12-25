@@ -1,5 +1,4 @@
 using PdfSharp.Drawing;
-using PdfSharp.Fonts;
 using PdfSharp.Pdf;
 
 namespace LabelMakerPro
@@ -7,12 +6,6 @@ namespace LabelMakerPro
     /// <summary>Makes a PDF with vector shapes and real text.</summary>
     public static class PdfPages
     {
-        /// <summary>The font of all label text. It is part of every Windows. XamlPage uses it too.</summary>
-        public const string FontName = "Segoe UI";
-
-        // PDFsharp finds no fonts by itself.
-        static PdfPages() => GlobalFontSettings.FontResolver ??= new WindowsFonts();
-
         /// <summary>Writes the pages to the stream and leaves it open.</summary>
         public static void Save(IEnumerable<PageDrawing> pages, Stream stream)
         {
@@ -34,48 +27,64 @@ namespace LabelMakerPro
 
         private static XRect Points(MmRect box) => new(Points(box.X), Points(box.Y), Points(box.Width), Points(box.Height));
 
+        private static XColor Colour(PageItem item) => XColor.FromArgb(item.Colour.A, item.Colour.R, item.Colour.G, item.Colour.B);
+
+        private static XPen Pen(PageItem item, double lineWidth) => new(Colour(item), Points(lineWidth));
+
         private static void Draw(XGraphics graphics, PageItem item)
         {
             switch (item)
             {
                 case OutlineItem { Shape: LabelShape.Round } round:
-                    graphics.DrawEllipse(new XPen(XColors.Black, Points(round.LineWidth)), Points(round.Box));
+                    graphics.DrawEllipse(Pen(round, round.LineWidth), Points(round.Box));
                     break;
                 case OutlineItem outline:
                     var corner = Points(outline.CornerRadius * 2);
-                    graphics.DrawRoundedRectangle(new XPen(XColors.Black, Points(outline.LineWidth)), Points(outline.Box),
+                    graphics.DrawRoundedRectangle(Pen(outline, outline.LineWidth), Points(outline.Box),
                         new XSize(corner, corner));
                     break;
                 case LineItem line:
-                    graphics.DrawLine(new XPen(XColors.Black, Points(line.LineWidth)),
+                    graphics.DrawLine(Pen(line, line.LineWidth),
                         Points(line.X1), Points(line.Y1), Points(line.X2), Points(line.Y2));
                     break;
+                case ShapeItem shape:
+                    graphics.DrawPolygon(new XSolidBrush(Colour(shape)),
+                        [.. shape.Points.Select(point => new XPoint(Points(point.X), Points(point.Y)))], XFillMode.Winding);
+                    break;
                 case TextItem text:
-                    var font = new XFont(FontName, text.Size, text.IsBold ? XFontStyleEx.Bold : XFontStyleEx.Regular);
-                    graphics.DrawString(text.Text, font, XBrushes.Black, Points(text.X), Points(text.Y),
-                        text.IsCentred ? XStringFormats.BaseLineCenter : XStringFormats.BaseLineLeft);
+                    DrawText(graphics, text);
                     break;
                 case BarsItem bars:
                     // One shape for all, so that no thin white lines show between boxes that touch.
                     var path = new XGraphicsPath { FillMode = XFillMode.Winding };
                     foreach (var bar in bars.Bars) path.AddRectangle(Points(bar));
-                    graphics.DrawPath(XBrushes.Black, path);
+                    graphics.DrawPath(new XSolidBrush(Colour(bars)), path);
                     break;
                 default:
                     throw new NotSupportedException(item.GetType().Name);
             }
         }
 
-        // Takes the fonts from Windows. The PDF gets only the letters that it uses.
-        private sealed class WindowsFonts : IFontResolver
+        private static void DrawText(XGraphics graphics, TextItem text)
         {
-            private const string Regular = "segoeui.ttf";
-            private const string Bold = "segoeuib.ttf";
+            var font = LabelFont.Get(text.Size, text.IsBold);
+            var brush = new XSolidBrush(Colour(text));
+            if (text.Spacing == 0)
+            {
+                Draw(text.Text, text.Left);
+                return;
+            }
 
-            public FontResolverInfo ResolveTypeface(string familyName, bool isBold, bool isItalic) => new(isBold ? Bold : Regular);
+            // PDFsharp has no room between letters, so each one is drawn at its own place.
+            var x = text.Left;
+            foreach (var letter in text.Text.EnumerateRunes().Select(rune => rune.ToString()))
+            {
+                Draw(letter, x);
+                x += LabelFont.Measure(letter, text.Size, text.IsBold) + LabelFont.Millimetres(text.Size * text.Spacing);
+            }
 
-            public byte[] GetFont(string faceName) =>
-                File.ReadAllBytes(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), faceName));
+            void Draw(string letters, double left) =>
+                graphics.DrawString(letters, font, brush, Points(left), Points(text.Y), XStringFormats.BaseLineLeft);
         }
     }
 }

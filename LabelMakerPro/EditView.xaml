@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.EditView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    IsTabStop="False">
+
+    <Grid Margin="24,18">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="FieldsColumn" Width="314" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Margin="0,0,16,10" Style="{StaticResource HeadingStyle}" Text="{x:Bind local:Messages.FillIn}" />
+
+        <!-- The boxes are made in code. The room on the right is for the scroll bar, and that on the left for the focus frame. -->
+        <ScrollViewer
+            x:Name="FieldsPart"
+            Grid.Row="1"
+            Margin="-3,0,0,-18"
+            Padding="3,0,24,18"
+            HorizontalScrollMode="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="Fields" Spacing="13" />
+        </ScrollViewer>
+
+        <Grid
+            x:Name="PreviewPart"
+            Grid.RowSpan="2"
+            Grid.Column="1"
+            Background="{ThemeResource PreviewBrush}"
+            CornerRadius="6"
+            SizeChanged="OnPreviewSizeChanged">
+            <StackPanel VerticalAlignment="Center" Spacing="14">
+                <local:LabelPicture x:Name="Preview" HorizontalAlignment="Center" />
+                <TextBlock
+                    x:Name="SizeText"
+                    HorizontalAlignment="Center"
+                    HorizontalTextAlignment="Center"
+                    Style="{StaticResource QuietTextStyle}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.DesignView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    IsTabStop="False">
+
+    <Grid Margin="24,18,14,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Margin="0,0,0,10" Style="{StaticResource HeadingStyle}" Text="{x:Bind local:Messages.WhatToMake}" />
+
+        <!-- The filter buttons, made in code. Tab stops here once, the arrow keys go from one to the next. -->
+        <local:LinesPanel
+            x:Name="Filters"
+            Grid.Row="1"
+            Margin="0,0,10,14"
+            AutomationProperties.Name="{x:Bind local:Messages.DesignFilter}"
+            GettingFocus="OnFiltersGettingFocus"
+            PreviewKeyDown="OnFiltersKeyDown"
+            Spacing="10"
+            TabFocusNavigation="Once" />
+
+        <!-- Its cards have a margin of 10 on the right, so the scroll bar has its own room. -->
+        <GridView
+            x:Name="Cards"
+            Grid.Row="2"
+            Padding="0,0,0,8"
+            AutomationProperties.Name="{x:Bind local:Messages.Designs}"
+            CanDragItems="False"
+            CanReorderItems="False"
+            IsSwipeEnabled="False"
+            ItemContainerStyle="{StaticResource CardStyle}"
+            SelectionChanged="OnCardChosen"
+            SelectionMode="Single"
+            SizeChanged="OnCardsSizeChanged">
+            <GridView.ItemContainerTransitions>
+                <TransitionCollection />
+            </GridView.ItemContainerTransitions>
+            <GridView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsWrapGrid Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </GridView.ItemsPanel>
+            <GridView.ItemTemplate>
+                <DataTemplate x:DataType="local:DesignCard">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Background="{ThemeResource PreviewBrush}">
+                            <local:LabelPicture
+                                Margin="12,8"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Label="{x:Bind Label}" />
+                        </Grid>
+                        <TextBlock
+                            Grid.Row="1"
+                            Margin="13,6,8,8"
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource TextBrush}"
+                            Text="{x:Bind Name}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </DataTemplate>
+            </GridView.ItemTemplate>
+        </GridView>
+    </Grid>
+</UserControl>

@@ -33,7 +33,144 @@ namespace LabelMakerPro
         public static string StepLater(int number) => $"Step {number}, {Steps[number - 1]}, comes later";
 
         /// <summary>Only while the app is being made. See FUTURE.md.</summary>
-        public static string NotBuiltYet(int step) => $"This step is built in {(step == 4 ? "M4" : "M3")}.";
+        public const string NotBuiltYet = "This step is built in M4.";
+
+        public const string StartNewTitle = "Start a new label?";
+        public const string StartNewText = "The words you typed will be lost.";
+        public const string StartNew = "Start a new label";
+
+        // ---- The Design step ----
+
+        public const string WhatToMake = "What do you want to make?";
+        public const string DesignFilter = "Kind of label";
+        public const string Designs = "Designs";
+        public const string Selected = "Selected:";
+
+        public static string GroupName(DesignGroup group) => group switch
+        {
+            DesignGroup.Address => "Address",
+            DesignGroup.PriceTags => "Price tags",
+            DesignGroup.BarcodeAndQr => "Barcode and QR",
+            DesignGroup.NamesAndFiles => "Names and files",
+            DesignGroup.Round => "Round",
+            DesignGroup.Blank => "Blank",
+            _ => "All",
+        };
+
+        public static string DesignName(DesignKind kind) => kind switch
+        {
+            DesignKind.Address => "Address",
+            DesignKind.PriceTag => "Price tag with barcode",
+            DesignKind.OfferTag => "Offer price tag",
+            DesignKind.Barcode => "Barcode label",
+            DesignKind.QrCode => "QR code label",
+            DesignKind.NameBadge => "Name badge",
+            DesignKind.FileLabel => "File label",
+            DesignKind.RoundJar => "Round jar label",
+            _ => "Blank label",
+        };
+
+        // ---- The Edit step ----
+
+        public const string FillIn = "Fill in your label";
+        public const string LabelPreview = "Your label";
+        public const string BarcodeType = "Barcode type";
+        public const string TextTooLong = "This text is too long for this label";
+
+        /// <summary>The name of a field. For a barcode it depends on the type.</summary>
+        public static string FieldName(LabelField field, DesignKind design, BarcodeKind barcode) => field switch
+        {
+            LabelField.Address => "Name and address",
+            LabelField.ProductName => "Product name",
+            LabelField.Details => "Size or details",
+            LabelField.Price => design == DesignKind.OfferTag ? "New price" : "Price",
+            LabelField.OldPrice => "Old price",
+            LabelField.OfferWord => "Word at the top",
+            LabelField.BeforeWord => "Word for old price",
+            LabelField.Barcode when barcode == BarcodeKind.Code128 => "Barcode letters or numbers",
+            LabelField.Barcode when barcode != BarcodeKind.Qr => "Barcode number",
+            LabelField.Barcode or LabelField.QrText => "QR text or web address",
+            LabelField.QrLine1 => "First line",
+            LabelField.QrLine2 => "Second line",
+            LabelField.QrLine3 => "Third line",
+            LabelField.BadgeHeading or LabelField.FileHeading or LabelField.JarHeading => "Small heading",
+            LabelField.BadgeName => "Name",
+            LabelField.BadgeLine => "Line below the name",
+            LabelField.FileTitle => "Title",
+            LabelField.FileLine => "Line below the title",
+            LabelField.JarName => "Name",
+            LabelField.JarLine => "Line at the bottom",
+            _ => "Text",
+        };
+
+        /// <summary>What an empty field shows in grey. Our own made-up words. They are never printed.</summary>
+        public static string Example(LabelField field, DesignKind design, BarcodeKind barcode) => field switch
+        {
+            LabelField.ProductName when design == DesignKind.Barcode => "Steel Bolt M8 × 40",
+            LabelField.Barcode when design == DesignKind.Barcode && barcode == BarcodeKind.Ean13 => "5012345678900",
+            LabelField.Address => "Riverside Books\n12 Mill Lane\nOakford\nOX4 2AB",
+            LabelField.ProductName => "Ceramic Mug",
+            LabelField.Details => "350 ml, blue",
+            LabelField.Price => "$6.40",
+            LabelField.OldPrice => "$8.20",
+            LabelField.OfferWord or LabelField.BeforeWord => FirstWords(field),
+            LabelField.Barcode => barcode switch
+            {
+                BarcodeKind.Ean13 => "8901234000120",
+                BarcodeKind.UpcA => "012345678905",
+                BarcodeKind.Code128 => "MUG-350",
+                _ => "example.com",
+            },
+            LabelField.QrText => "example.com",
+            LabelField.QrLine1 => "Scan for our menu",
+            LabelField.QrLine2 => "example.com",
+            LabelField.QrLine3 => "Open every day",
+            LabelField.BadgeHeading => "HELLO, I AM",
+            LabelField.BadgeName => "Your name",
+            LabelField.BadgeLine => "Front desk",
+            LabelField.FileHeading => "ACCOUNTS",
+            LabelField.FileTitle => "Invoices 2026",
+            LabelField.FileLine => "January to June",
+            LabelField.JarHeading => "HOMEMADE",
+            LabelField.JarName => "Plum Jam",
+            LabelField.JarLine => "September 2026",
+            _ => "Type any words here",
+        };
+
+        /// <summary>What is in a field at the start. The user can change it.</summary>
+        public static string FirstWords(LabelField field) => field switch
+        {
+            LabelField.OfferWord => "OFFER",
+            LabelField.BeforeWord => "Before",
+            _ => "",
+        };
+
+        public static string BarcodeName(BarcodeKind kind) => kind switch
+        {
+            BarcodeKind.Ean13 => "EAN-13 (shop products)",
+            BarcodeKind.UpcA => "UPC-A (US and Canada)",
+            BarcodeKind.Code128 => "Code 128 (letters and numbers)",
+            _ => "QR code",
+        };
+
+        /// <summary>The line under the number.</summary>
+        /// <param name="typed">What the user has typed.</param>
+        public static string AboutBarcode(BarcodeKind kind, BarcodeProblem problem, string typed) => problem switch
+        {
+            BarcodeProblem.None when kind == BarcodeKind.Code128 => "This barcode is ready",
+            BarcodeProblem.None when kind == BarcodeKind.Qr => "This QR code is ready",
+            BarcodeProblem.None when Barcode.IsLastDigitAdded(kind, typed, out var digit) => $"The last digit was added: {digit}",
+            BarcodeProblem.None => "This number is correct",
+            BarcodeProblem.NotOnlyDigits => "Type only digits, without spaces or letters",
+            BarcodeProblem.WrongLength => $"This number needs {(kind == BarcodeKind.UpcA ? "11 or 12" : "12 or 13")} digits",
+            BarcodeProblem.WrongCheckDigit => $"The last digit should be {Barcode.GetRightLastDigit(typed.Trim())}",
+            BarcodeProblem.LettersNotPossible => "Use only English letters, digits and signs",
+            BarcodeProblem.TooLong when kind == BarcodeKind.Qr => "This text is too long for a QR code",
+            BarcodeProblem.TooLong => $"This is too long. Use up to {Barcode.MaxCode128Length} letters and digits",
+            BarcodeProblem.DoesNotFit =>
+                "This label is too small for this barcode. Choose a bigger sheet, or use a shorter code.",
+            _ => "",
+        };
 
         // ---- The Sheet step ----
 
@@ -67,6 +204,10 @@ namespace LabelMakerPro
                 ? $"Round, {width} {unit}"
                 : $"{width} × {Numbers.Show(sheet.LabelHeight, inches)} {unit}";
         }
+
+        /// <summary>The size in the units on the packet, and for the user's own sizes in the units that they have chosen.</summary>
+        public static string LabelSize(LabelSheet sheet) =>
+            LabelSize(sheet, sheet.OwnName is null ? sheet.Paper == PaperSize.Letter : Units.AreInches);
 
         public static string LabelsOnPaper(LabelSheet sheet) =>
             $"{sheet.Count} {(sheet.Count == 1 ? "label" : "labels")} on {PaperName(sheet.Paper)}";

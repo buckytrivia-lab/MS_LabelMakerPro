@@ -42,7 +42,7 @@
 - First size 1280 x 720, smallest 900 x 600 (at 100 % scale). Size, place and maximized are saved when the window closes. If that place is on no screen any more, the window opens in the middle of the main screen.
 - The window shows first, and `MainPage` is made after its first frame.
 - `StepButton` has three states: Done (tick, can be clicked), Here and Later. Going back makes the later steps unfinished again.
-- New label goes from Settings back to the step where the user was. In the steps it goes to step 1.
+- New label goes from Settings back to the step where the user was. In the steps it starts a new label at step 1, and asks first if something is typed.
 
 ### Theme (Theme.xaml, Styles.xaml, AppTheme.cs, adapted from PDFMergeSplit)
 - Light is the default. `AppTheme.Choose` changes it at once and saves it. Dialogs need `AppTheme.Follow`; `Dialogs` does that.
@@ -90,33 +90,71 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 | 30 | 3 x 10 | 2 5/8 x 1 | 0.1875, 0.5 | 2.75, 1 |
 | 10 | 2 x 5 | 4 x 2 | 0.15625, 0.5 | 4.1875, 2 |
 | 20 | 2 x 10 | 4 x 1 | 0.15625, 0.5 | 4.1875, 1 |
-| 80 | 4 x 20 | 1 3/4 x 1/2 | 0.3, 0.5 | 2.05, 0.5 |
+| 80 | 4 x 20 | 1 3/4 x 1/2 | 0.28125, 0.5 | 2.0625, 0.5 |
 | 14 | 2 x 7 | 4 x 1 1/3 | 0.15625, 0.8333 | 4.1875, 1 1/3 |
 | 6 | 2 x 3 | 4 x 3 1/3 | 0.15625, 0.5 | 4.1875, 3 1/3 |
 | 1 | 1 x 1 | 8 1/2 x 11 | 0, 0 | full page |
 | 20 round | 4 x 5 | 1 1/2 | 0.5, 0.75 | 2, 2 |
 
 - Checked on 25 December 2026. A4: all 17 are exactly as in the templates that a UK label maker publishes. US Letter: compared with an open template database and a template site.
-- Published differently: **80 labels** has 0.28125 left and 2.0625 across in both sources, so our outer columns are up to 0.48 mm away. **30 labels**: the database has 0.15625 left and 2.78125 across (0.8 mm at the outer columns); the site has our values. The user decides.
+- **80 labels** has the values of both sources since M3A. Published differently: **30 labels**: the database has 0.15625 left and 2.78125 across (0.8 mm at the outer columns); the site has our values. The user decided to keep ours.
 - The template database has other margins for some A4 sheets too: mostly within 1.3 mm, and 7.1 instead of 9.5 mm at the top of the sheet of 4. We follow the label maker, whose sheets are centred. Makers also change label heights by 0.1 to 0.5 mm. That is what the correction in the Print step is for.
 - Calculated for every sheet: no label goes over the edge of the page, none overlap, and the labels are in the middle of the page.
-- The corner radius (1.5 mm) is a guess, only for the pictures.
+- The corner radius (1.5 mm) is a guess. The coloured panels of the designs follow it, also in print.
 
 ### Sheet step (SheetView, OwnSizeForm, SheetSearch.cs, OwnSize.cs)
 - First start: US Letter and inches if the country in the settings of Windows is the US or Canada, otherwise A4 and millimetres (`Units.cs`).
 - Search: a number that is the number of labels of a sheet finds only those sheets. Otherwise the width or height, exact ones before ones that only start like that. Two numbers with x between them are width and height, in either order. Own sizes are also found by name.
+- For the round jar label, round sheets come first (`ShowRoundFirst`). The chosen sheet stays chosen.
 - The chosen sheet stays chosen if the search doesn't find it. The preview always shows what Next will use.
 - Own sizes: 1 to 50 labels in a line, labels from 3 mm. Up to 0.05 mm over the edge of the page is not an error, because inches are rounded. Round labels have one size, the width.
 - `OwnSizeForm.Field` keeps the value beside its text, so changing the units back and forth changes nothing.
 - Next saves the size that is still in the boxes. Without a save they keep what was typed until the app closes.
 - WinUI's own X in a TextBox is hidden when the box gets the keyboard, not when it loads: a box that is hidden then has no parts yet.
 
+### Design step (DesignView, LabelDesign.cs)
+- `LabelDesign.All` has the nine designs with their fields. Address is chosen at the start. A filter doesn't change the choice, and its name is at the bottom of the window.
+- The pictures on the cards are real labels from `LabelLayout`, with the examples as words (`LabelView.Sample`).
+- The filter buttons are one Tab stop. That turns off WinUI's own arrow keys, so DesignView handles them.
+
+### Edit step (EditView, WordBox, LabelWords.cs)
+- `LabelWords` keeps the words of all designs by field, until New label or until the app closes. Designs with the same `LabelField` share its words. Price and New price are the same field.
+- OFFER and Before are in their boxes from the start and are printed. They don't count as something typed.
+- An empty field keeps its place on the label: the preview shows the example there, and the printed label has nothing there. So nothing moves between the preview and the paper.
+- Barcode: no number means no barcode, and the text gets the room. Only while nothing at all is typed, or while a number is wrong, the pale example is in its place.
+- Next is off while nothing is typed and while the barcode is wrong or doesn't fit. A text that is too long doesn't turn it off: it is printed as in the preview, with "...".
+
+### How a label is arranged (LabelLayout.cs, LabelStack.cs, LabelPanel.cs)
+- `LabelLayout` has some arrangements for each design, for wide (2.2 : 1 and more), normal, tall (less than 1.2 : 1) and round labels. It takes the first good one: the barcode fits, no text is shortened, no word is broken and all text has at least 62 % of its normal size. If none is good, the best one.
+- Text sizes are for a label of 63.5 x 38.1 mm and grow or shrink with the label. Largest: 96 pt for names, titles and prices, 48 pt for other text. Smallest: 6 pt.
+- Free inside the edge: 2 mm, on large labels 4.5 % of the shorter side. Round: 3 mm or 6 %. Own sizes under 12.5 mm (round: 19 mm) have less.
+- `LabelStack` puts things below each other. In a circle each line has the room that is there at its height. Order: two lines, then smaller text, at 6 pt also a break inside a word, then "...". Lines never break inside a number such as 1 299. Prices get smaller, down to 60 %, before they break.
+- On round labels the coloured panel of the offer and the file label is at the top. On tall labels too for the offer.
+- `LabelPanel` cuts panels out of the shape of the label. Round corners are 30 short lines each.
+- Main text is pure black, not #111111 as in the design pictures: laser printers print dark grey as dots.
+
+Which designs don't fit, with the example words (calculated). "Barcode" means that the user sees "This label is too small for this barcode":
+
+| Design | Sheets |
+|-|-|
+| Offer price tag, with EAN-13 | A4 65, 15 round, 24 round, 35 round; Letter 80, 20 round: barcode |
+| Price tag, with EAN-13 | A4 24 round, 35 round; Letter 80, 20 round: barcode |
+| Barcode label and Blank, with EAN-13 | A4 35 round; Letter 80, 20 round: barcode |
+| QR code label, short web address | Letter 80: barcode |
+| Round jar label | A4 65, Letter 80: text shortened or left out |
+| Address, Name badge, File label | fit everywhere |
+
+Without a barcode the price tags, the barcode label and Blank fit everywhere. A Code 128 with 22 letters needs a label about 75 mm wide.
+
 ### Licences (Assets\Notices.txt)
 - Shown in Settings. Covers all libraries, .NET 10 and the Windows App SDK. ClosedXML.Parser has no licence file in its package: the text has the MIT licence that the package names, with its author.
 
 ### Pages: one drawing, two outputs
 - `PageDrawing` says what is on a page, in millimetres. `PdfPages` makes the PDF from it and `XamlPage` the printed page. Add new kinds of content to both.
-- Text is Segoe UI from the Windows fonts folder, in both. PDFsharp finds no fonts by itself, so PdfPages has its own font resolver.
+- `PageDrawing.FullSheet` puts one label in every place of a sheet. The Print step will use it.
+- Text is Segoe UI from the Windows fonts folder, in both. PDFsharp finds no fonts by itself, so `LabelFont` has a font resolver.
+- `LabelFont` adds up the letter widths from the font. XamlPage turns off kerning and ligatures, because PDFsharp has none. Both start a text at `TextItem.Left`, so centred text is at the same place too.
+- Room between letters: CharacterSpacing in XAML, one letter after the other in the PDF.
 - The PDF asks PDF programs to print at the real size (PrintScaling None). Not every program follows that.
 - XamlPage turns layout rounding off: it would move labels by up to half a unit (0.13 mm).
 
@@ -149,9 +187,20 @@ Paper size, 4 crosses near the page corners, the 100 mm line and all 4 edges of 
 
 This is without a real printer. Paper feeding adds its own error.
 
+M3A, the nine designs on the sheet of 21, with normal and with very long words (21 different labels, 115 texts and barcodes, edges of the ink at 600 dpi):
+
+| | Largest difference |
+|-|-|
+| Preview against the PDF | 0.111 mm |
+| Printed with A against the PDF | 0.127 mm |
+
+All lines break at the same places. All 12 barcodes (EAN-13, UPC-A, Code 128, QR) were read at 300 dpi from both.
+
 ### Barcodes (Barcode.cs)
 - ZXing.Net only gives the pattern. The bars are drawn as shapes.
 - Thinnest bar: EAN-13 and UPC-A 0.264 mm, Code 128 0.25 mm, QR square 0.4 mm. Bars are at least 10 mm high. If that doesn't fit, the result is `DoesNotFit` and nothing is drawn.
+- `Barcode.GetSmallest` says how much room a barcode needs. Wider bars need more height for their digits, so `Make` takes narrower ones on a low label.
+- Widest bar: 0.66 mm, QR square 5 mm.
 - Bar widths are whole dots of a 300 dpi printer where that fits.
 - Empty margins in bar widths, left and right: EAN-13 11 and 7, UPC-A 9 and 9, Code 128 10 and 10, QR 4 on all sides.
 - The missing check digit is added (12 digits for EAN-13, 11 for UPC-A). Otherwise it is checked. Problems are a `BarcodeProblem`, not an exception.
@@ -174,7 +223,7 @@ In PowerShell, in the folder with LabelMakerPro.csproj:
 
 - To test it packaged: register `bin\x64\<configuration>\net10.0-windows10.0.26100.0\win-x64\AppxManifest.xml` with `Add-AppxPackage -Register`, start it, and remove the package afterwards. This is not a signed .msix.
 - This build does not copy `Assets` to `win-x64`. Copy the folder there before the start.
-- Removing the package deletes its LocalState. Check first that no copy that the user works with is installed: it has the same identity.
+- Removing the package deletes its LocalState. Check first that no copy that the user works with is installed: it has the same identity. If there is one, build a copy of the project in a temp folder, with another Identity Name in its manifest, and test that.
 
 ## Safe-testing rules
 - No real drag and drop on the desktop.
@@ -201,6 +250,14 @@ When the window, theme, settings or Sheet step change, in the Release packaged c
 - [ ] Light, dark and Same as Windows. The smallest window (900 x 600) and a large one.
 - [ ] The whole Sheet step by keyboard only: Tab, arrows, Space, Enter, Esc.
 - [ ] By the user: high contrast, large text in Windows, a screen with another scale, a screen reader.
+
+When the designs, `LabelLayout`, `LabelStack`, `LabelFont` or the page code change:
+- [ ] Calculated: every design on every sheet with no, short, normal, very long and accented words, every kind of barcode, and tiny own sizes. Nothing outside the label or nearer than 1.95 mm to its edge, no overlap, no exception, and the printed items at the same places as in the preview.
+- [ ] The preview, the printed page and the PDF of the sheet of 21 within 0.3 mm. All barcodes read back at 300 dpi.
+- [ ] Every design filled in: light, dark, 900 x 600 and large.
+- [ ] Barcode messages: too short, last digit added, correct, wrong last digit, letters, too long, does not fit.
+- [ ] Words stay after Back and after another design. New label asks, Cancel is the default.
+- [ ] Design and Edit by keyboard only.
 
 To test from outside without code in the app: UI Automation in PowerShell. The x:Name of a control is its AutomationId, except for the boxes of My own size, which are found by their name ("Label width, in millimetres"). Take pictures with PrintWindow and flag 2.
 

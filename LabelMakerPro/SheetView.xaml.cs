@@ -19,6 +19,7 @@ namespace LabelMakerPro
         // The boxes have something that is not saved yet, also while another list is open.
         private bool _hasDraft;
         private bool _isFilling;
+        private bool _isRoundFirst;
 
         public SheetView()
         {
@@ -60,6 +61,15 @@ namespace LabelMakerPro
 
         private static SheetTab TabOf(PaperSize paper) => paper == PaperSize.A4 ? SheetTab.A4 : SheetTab.Letter;
 
+        /// <summary>For a design that is made for round labels. The chosen sheet stays the same.</summary>
+        public void ShowRoundFirst(bool isRoundFirst)
+        {
+            if (isRoundFirst == _isRoundFirst) return;
+
+            _isRoundFirst = isRoundFirst;
+            if (!_isFormOpen) ShowCards();
+        }
+
         /// <summary>Call it when the user goes on. Saves the size that is still in the boxes, so that it can't get lost.</summary>
         public Task FinishAsync() => _isFormOpen ? SaveFormAsync() : Task.CompletedTask;
 
@@ -92,6 +102,9 @@ namespace LabelMakerPro
                 _ => [.. own],
             };
 
+            // Keeps the order inside both groups.
+            if (_isRoundFirst) all = [.. all.OrderBy(sheet => sheet.Shape != LabelShape.Round)];
+
             if (all.Count == 0)
             {
                 StartNew();
@@ -109,6 +122,8 @@ namespace LabelMakerPro
             Cards.ItemsSource = cards;
             Cards.SelectedItem = card;
             _isFilling = false;
+            // Not away from the round sheets, which the user should see.
+            if (_isRoundFirst && card?.Sheet.Shape != LabelShape.Round) card = cards.FirstOrDefault();
             if (card is not null) Cards.ScrollIntoView(card);
             AutomationProperties.SetName(Cards, _tab switch
             {

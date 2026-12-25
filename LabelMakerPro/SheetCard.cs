@@ -5,9 +5,7 @@ namespace LabelMakerPro
     /// <summary>A sheet in the list of the Sheet step.</summary>
     public sealed class SheetCard(LabelSheet sheet)
     {
-        // Own sizes are in the units that the user has chosen, the others as on the packet.
-        private readonly string _size = Messages.LabelSize(
-            sheet, sheet.OwnName is null ? sheet.Paper == PaperSize.Letter : Units.AreInches);
+        private readonly string _size = Messages.LabelSize(sheet);
 
         public LabelSheet Sheet => sheet;
 

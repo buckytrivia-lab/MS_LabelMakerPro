@@ -98,6 +98,12 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <Style x:Key="GoodTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{ThemeResource GoodTextBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
     <Style x:Key="ErrorTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{ThemeResource ErrorTextBrush}" />
@@ -140,6 +146,12 @@
         <Setter Property="IsSpellCheckEnabled" Value="False" />
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="Padding" Value="10,7,38,6" />
+    </Style>
+
+    <Style x:Key="ListStyle" BasedOn="{StaticResource DefaultComboBoxStyle}" TargetType="ComboBox">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="36" />
     </Style>
 
     <!-- The side menu. The icon is in Tag. -->
@@ -281,6 +293,65 @@
         </Setter>
     </Style>
 
+    <!-- A round filter button of the Design step. -->
+    <Style x:Key="FilterStyle" TargetType="RadioButton">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="14,4,14,5" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="{ThemeResource ControlFillBrush}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="Chosen.Visibility" Value="Visible" />
+                                        <Setter Target="Words.Foreground" Value="{ThemeResource OnAccentBrush}" />
+                                        <Setter Target="Words.FontWeight" Value="SemiBold" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Hover" Background="{ThemeResource ControlHoverBrush}" Visibility="Collapsed" />
+                        <Border
+                            BorderBrush="{ThemeResource ControlBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{TemplateBinding CornerRadius}" />
+                        <Border x:Name="Chosen" Background="{ThemeResource AccentBrush}" Visibility="Collapsed" />
+                        <ContentPresenter
+                            x:Name="Words"
+                            Margin="{TemplateBinding Padding}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- One of the four steps at the top. StepButton chooses the state: Done, Here or Later. -->
     <Style TargetType="local:StepButton">
         <Setter Property="CornerRadius" Value="5" />
@@ -369,7 +440,7 @@
         </Setter>
     </Style>
 
-    <!-- A sheet in the list. The frame lies over the card, so that nothing moves when it is chosen. -->
+    <!-- A design or a sheet in the list. The frame lies over the card, so that nothing moves when it is chosen. -->
     <Style x:Key="CardStyle" TargetType="GridViewItem">
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
