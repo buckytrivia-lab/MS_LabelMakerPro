@@ -14,6 +14,15 @@
 | Microsoft.WindowsAppSDK | 2.7.2 |
 | Microsoft.Windows.SDK.BuildTools | 10.0.28000.3231 |
 | Microsoft.Windows.SDK.BuildTools.WinApp | 0.9.0 |
+| PDFsharp (MIT) | 6.2.4 |
+| ZXing.Net (Apache 2.0) | 0.16.11 |
+| ClosedXML (MIT) | 0.105.1 |
+| System.Security.Cryptography.Pkcs (MIT) | 10.0.16 |
+
+- PDFsharp asks for Pkcs 8.0.1, which has known security problems, so the newer one is named in the csproj.
+- ClosedXML brings in DocumentFormat.OpenXml 3.1.1, ClosedXML.Parser 2.0.0, ExcelNumberFormat 1.1.0, RBush.Signed 4.0.0 and System.IO.Packaging 8.0.1 (all MIT) and SixLabors.Fonts 1.0.0 (Apache 2.0).
+- `dotnet list package --vulnerable --include-transitive` found nothing on 25 December 2026.
+- The csproj leaves out the parts of PDFsharp that the app does not use. Two of them have fonts inside.
 
 ### App name
 - `Messages.AppName` sets the window title and the title bar. Package.appxmanifest has the same name in DisplayName (twice) and Description.
@@ -28,6 +37,70 @@
 - The filter can't recognize label text that a message has without quotes. Use `withMessage: false` there.
 - Above 100,000 bytes the oldest entries are dropped and about the newest 50,000 characters are kept, in whole entries.
 - It can't see crashes inside WinUI itself. Look in the Windows event log too (Application Error).
+
+### Label sheets (LabelSheet.cs)
+All in millimetres, from the top left corner of the paper. Label 1 is at the top left, label 2 is to the right of it.
+
+| | A4, 21 labels | US Letter, 30 labels |
+|-|-|-|
+| Page | 210 x 297 | 215.9 x 279.4 |
+| Columns x rows | 3 x 7 | 3 x 10 |
+| Label | 63.5 x 38.1 | 66.675 x 25.4 |
+| Left and top margin | 7.25 and 15.15 | 4.7625 and 12.7 |
+| Step across and down | 66.0 and 38.1 | 69.85 and 25.4 |
+| Corner radius (our guess, only for the drawing) | 1.5 | 1.5 |
+
+- `GetLabel(number, moveRight, moveDown)` gives the place. The corrections can be negative.
+
+### Pages: one drawing, two outputs
+- `PageDrawing` says what is on a page, in millimetres. `PdfPages` makes the PDF from it and `XamlPage` the printed page. Add new kinds of content to both.
+- Text is Segoe UI from the Windows fonts folder, in both. PDFsharp finds no fonts by itself, so PdfPages has its own font resolver.
+- The PDF asks PDF programs to print at the real size (PrintScaling None). Not every program follows that.
+- XamlPage turns layout rounding off: it would move labels by up to half a unit (0.13 mm).
+
+### Printing (SheetPrinter.cs)
+- Chosen method: **XAML shapes and text (A)**, not the PDF page as a 600 dpi image (B). Measured with Microsoft Print to PDF:
+
+| | A: XAML shapes | B: 600 dpi image |
+|-|-|-|
+| Largest error | 0.008 mm | 0.041 mm |
+| Small text and bars | sharp, real text | soft grey edges |
+| File size of the print, A4 / Letter | 0.18 / 0.18 MB | 1.33 / 1.15 MB |
+
+- The print window of Windows puts the page on the paper at its real size and at the corner of the paper. With this printer it does not scale or move it.
+- It uses the paper size and direction that the app asks for, but doesn't show the paper size at the start.
+- "Let the app change my printing preferences" is on by default. If the user turns it off, the paper is the printer's own (Letter on the test PC), also for an A4 sheet. Then `PrintOutcome.IsPaperRight` is false. The next time the window opens, the box is on again.
+- With Microsoft Print to PDF, PageSize and ImageableRect are the same: the whole paper. Real printers have margins that they can't reach.
+- "Sent" means that Windows took the pages, not that the paper came out.
+
+### Measured (Release packaged copy, 600 dpi, limit 0.3 mm)
+Paper size, 4 crosses near the page corners, the 100 mm line and all 4 edges of 7 labels on each sheet:
+
+| | Largest difference |
+|-|-|
+| PDF, A4 / Letter | 0.004 / 0.002 mm |
+| PDF moved 2.0 right and 1.0 up, A4 / Letter | 0.007 / 0.004 mm |
+| Printed with A, A4 / Letter | 0.004 / 0.008 mm |
+| Printed with A, A4 moved 2.0 right and 1.0 up | 0.007 mm |
+| Printed with B, A4 / Letter | 0.041 / 0.041 mm |
+
+This is without a real printer. Paper feeding adds its own error.
+
+### Barcodes (Barcode.cs)
+- ZXing.Net only gives the pattern. The bars are drawn as shapes.
+- Thinnest bar: EAN-13 and UPC-A 0.264 mm, Code 128 0.25 mm, QR square 0.4 mm. Bars are at least 10 mm high. If that doesn't fit, the result is `DoesNotFit` and nothing is drawn.
+- Bar widths are whole dots of a 300 dpi printer where that fits.
+- Empty margins in bar widths, left and right: EAN-13 11 and 7, UPC-A 9 and 9, Code 128 10 and 10, QR 4 on all sides.
+- The missing check digit is added (12 digits for EAN-13, 11 for UPC-A). Otherwise it is checked. Problems are a `BarcodeProblem`, not an exception.
+- All 4 kinds were read back at 300 dpi from every test PDF, also from the printed ones. With the thinnest bars they were read from a PDFsharp PDF only.
+
+### Excel lists (ExcelList.cs)
+- Reads the first visible sheet of an .xlsx in the background. Problems are a `ListProblem`, not an exception.
+- `ListCell.Text` is what Excel shows, but with all digits. `ListCell.GetBarcode` gives the value for a barcode.
+- A barcode that is a number and too short gives `DigitsMissing`. That includes an EAN-13 of 12 digits: a lost zero and a missing check digit look the same. As text, 12 digits get their check digit.
+- If the cell has a number format such as 0000000000000, Excel shows the zeros, so they are used.
+- 16 digits or more as a number give `DigitsLost`: Excel keeps only 15.
+- A file that is open in Excel can be read as it was last saved. Only a file that is fully locked gives `CannotOpen`. Tested with file locks: Excel is not on the test PC.
 
 ### Command-line builds
 In PowerShell, in the folder with LabelMakerPro.csproj:

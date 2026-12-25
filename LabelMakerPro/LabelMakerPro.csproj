@@ -53,7 +53,25 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.9.0" />
+    <!-- Exactly this version, never higher: later ones have another licence. -->
+    <PackageReference Include="PDFsharp" Version="[6.2.4]" />
+    <!-- PDFsharp asks for 8.0.1, which has known security problems. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
   </ItemGroup>
+
+  <!--
+    Parts of PDFsharp that the app does not use. WPFonts and Snippets have fonts in them, which would need licences
+    of their own. PdfSharp.dll itself needs only PdfSharp.System and PdfSharp.Shared.
+  -->
+  <Target Name="LeaveOutUnusedPdfSharp" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <_UnusedFile Include="@(RuntimeCopyLocalItems)" Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'PDFsharp' And '%(Filename)' != 'PdfSharp' And '%(Filename)' != 'PdfSharp.System' And '%(Filename)' != 'PdfSharp.Shared'" />
+      <RuntimeCopyLocalItems Remove="@(_UnusedFile)" />
+      <ResolvedCompileFileDefinitions Remove="@(ResolvedCompileFileDefinitions)" Condition="'%(NuGetPackageId)' == 'PDFsharp' And '%(Filename)' != 'PdfSharp' And '%(Filename)' != 'PdfSharp.System' And '%(Filename)' != 'PdfSharp.Shared'" />
+    </ItemGroup>
+  </Target>
 
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution

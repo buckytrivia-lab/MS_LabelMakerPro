@@ -9,16 +9,20 @@ Read this at the start of every session. Technical facts and test rules are in N
 - Package versions are exact, never "*". Change one only when the user agrees.
 - One branch per milestone. Never merge or push unless the user says so.
 
-## Planned libraries
-Add each one only in the milestone that needs it:
-- PDFsharp 6.2.4 (never upgrade)
-- ZXing.Net
-- ClosedXML
+## Libraries
+- PDFsharp 6.2.4 (never upgrade), for PDFs
+- ZXing.Net 0.16.11, for barcode patterns
+- ClosedXML 0.105.1, for Excel lists
+- System.Security.Cryptography.Pkcs 10.0.16, only because PDFsharp asks for a version with security problems
 
 ## App
 - Four steps: Design, Sheet, Edit, Print.
 - Side menu: New label, My labels, Rate this app, Settings.
 - All label positions and sizes are stored in millimetres.
+- Describe every page once as a `PageDrawing`. `PdfPages` makes the PDF from it, `XamlPage` the printed page.
+- Print with `SheetPrinter` and XAML shapes and text, never with an image of the page. Never scale a page to fit. Warn the user if `IsPaperRight` is false.
+- Make barcodes with `Barcode.Make` only. If one does not fit, tell the user: never squeeze it.
+- Never guess missing digits of a barcode from Excel.
 - Never copy label designs, sample products, prices, wording or artwork from other label apps. Use only our own designs and made-up products. Do not use label brand names in the app.
 
 ## UI
