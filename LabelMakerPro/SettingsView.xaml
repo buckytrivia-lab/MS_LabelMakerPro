@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    IsTabStop="False">
+
+    <ScrollViewer HorizontalScrollMode="Disabled" IsTabStop="False">
+        <StackPanel MaxWidth="720" Margin="24,18,24,24" HorizontalAlignment="Left" Spacing="24">
+            <TextBlock Style="{StaticResource HeadingStyle}" Text="{x:Bind local:Messages.Settings}" />
+
+            <StackPanel AutomationProperties.Name="{x:Bind local:Messages.Theme}" Spacing="4">
+                <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.Theme}" />
+                <RadioButton x:Name="LightButton" Checked="OnTheme" Content="{x:Bind local:Messages.ThemeLight}" FontSize="15" GroupName="Theme" />
+                <RadioButton x:Name="DarkButton" Checked="OnTheme" Content="{x:Bind local:Messages.ThemeDark}" FontSize="15" GroupName="Theme" />
+                <RadioButton x:Name="WindowsButton" Checked="OnTheme" Content="{x:Bind local:Messages.ThemeWindows}" FontSize="15" GroupName="Theme" />
+            </StackPanel>
+
+            <StackPanel AutomationProperties.Name="{x:Bind local:Messages.UnitsForOwnSize}" Spacing="4">
+                <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.UnitsForOwnSize}" />
+                <RadioButton x:Name="MillimetresButton" Checked="OnUnits" Content="{x:Bind local:Messages.Millimetres}" FontSize="15" GroupName="Units" />
+                <RadioButton x:Name="InchesButton" Checked="OnUnits" Content="{x:Bind local:Messages.Inches}" FontSize="15" GroupName="Units" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.About}" />
+                <TextBlock FontSize="15" Text="{x:Bind local:Messages.AppName}" />
+                <TextBlock x:Name="VersionText" Style="{StaticResource QuietTextStyle}" />
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.Licences}" />
+                <Border
+                    Height="260"
+                    BorderBrush="{ThemeResource ControlBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="5">
+                    <ScrollViewer
+                        x:Name="LicenceScroller"
+                        AutomationProperties.Name="{x:Bind local:Messages.Licences}"
+                        IsTabStop="True"
+                        Padding="14,10,20,10">
+                        <!-- Read from Assets\Notices.txt when the page is made. -->
+                        <StackPanel x:Name="LicencePart" Spacing="10" />
+                    </ScrollViewer>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

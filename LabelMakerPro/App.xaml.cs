@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -34,9 +35,18 @@ namespace LabelMakerPro
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
-            MainWindow = new MainWindow();
-            MainWindow.Activate();
+            var window = new MainWindow();
+            MainWindow = window;
+            // First the window with its title, so that the user sees that the app starts. Then what is in it.
+            window.Activate();
             IsWindowActivated = true;
+            CompositionTarget.Rendering += OnFirstFrame;
+
+            void OnFirstFrame(object? sender, object e)
+            {
+                CompositionTarget.Rendering -= OnFirstFrame;
+                window.DispatcherQueue.RunLater(window.ShowMainPage);
+            }
         }
     }
 }

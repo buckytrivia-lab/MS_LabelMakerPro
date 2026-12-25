@@ -13,12 +13,31 @@ namespace LabelMakerPro
         Round,
     }
 
+    public enum PaperSize
+    {
+        A4,
+        Letter,
+    }
+
     /// <summary>A sheet of labels. All sizes are in millimetres.</summary>
     public sealed record LabelSheet
     {
-        public required string Name { get; init; }
-        public required double PageWidth { get; init; }
-        public required double PageHeight { get; init; }
+        // Not public: XAML would try to make one without its sizes.
+        internal LabelSheet()
+        {
+        }
+
+        /// <summary>Never changes, because the settings file has it: "a4-21", "letter-30" or "own-" and a code.</summary>
+        public required string Id { get; init; }
+
+        public required PaperSize Paper { get; init; }
+
+        /// <summary>The user's name for a sheet of their own. Null for the sheets in <see cref="SheetLists"/>.</summary>
+        public string? OwnName { get; init; }
+
+        public double PageWidth => Paper == PaperSize.A4 ? 210 : 8.5 * 25.4;
+        public double PageHeight => Paper == PaperSize.A4 ? 297 : 11 * 25.4;
+
         public required double LabelWidth { get; init; }
         public required double LabelHeight { get; init; }
         public required int Columns { get; init; }
@@ -38,6 +57,12 @@ namespace LabelMakerPro
         /// <summary>How many labels are on one sheet.</summary>
         public int Count => Columns * Rows;
 
+        /// <summary>From the left edge of the first label to the right edge of the last one.</summary>
+        public double AllWidth => (Columns - 1) * StepAcross + LabelWidth;
+
+        /// <summary>From the top edge of the first label to the bottom edge of the last one.</summary>
+        public double AllHeight => (Rows - 1) * StepDown + LabelHeight;
+
         /// <summary>The place of a label. Number 1 is at the top left, number 2 is to the right of it.</summary>
         /// <param name="moveRight">Correction for the printer. Negative moves to the left.</param>
         /// <param name="moveDown">Correction for the printer. Negative moves up.</param>
@@ -49,38 +74,5 @@ namespace LabelMakerPro
             return new(LeftMargin + column * StepAcross + moveRight, TopMargin + row * StepDown + moveDown,
                 LabelWidth, LabelHeight);
         }
-
-        public static LabelSheet A4With21 { get; } = new()
-        {
-            Name = "A4, 21 labels",
-            PageWidth = 210, PageHeight = 297,
-            LabelWidth = 63.5, LabelHeight = 38.1,
-            Columns = 3, Rows = 7,
-            LeftMargin = 7.25, TopMargin = 15.15,
-            StepAcross = 66.0, StepDown = 38.1,
-            CornerRadius = 1.5,
-        };
-
-        public static LabelSheet A4With8 { get; } = new()
-        {
-            Name = "A4, 8 labels",
-            PageWidth = 210, PageHeight = 297,
-            LabelWidth = 99.1, LabelHeight = 67.7,
-            Columns = 2, Rows = 4,
-            LeftMargin = 4.65, TopMargin = 13.1,
-            StepAcross = 101.6, StepDown = 67.7,
-            CornerRadius = 1.5,
-        };
-
-        public static LabelSheet LetterWith30 { get; } = new()
-        {
-            Name = "US Letter, 30 labels",
-            PageWidth = 215.9, PageHeight = 279.4,
-            LabelWidth = 66.675, LabelHeight = 25.4,
-            Columns = 3, Rows = 10,
-            LeftMargin = 4.7625, TopMargin = 12.7,
-            StepAcross = 69.85, StepDown = 25.4,
-            CornerRadius = 1.5,
-        };
     }
 }
