@@ -17,6 +17,7 @@ namespace LabelMakerPro
 
         private readonly EditView _editView = new() { Visibility = Visibility.Collapsed };
         private readonly LabelWords _words = new();
+        private readonly LabelLooks _looks = new();
         private bool _isAsking;
 
         // 1 to 4. The steps before it are finished.
@@ -35,6 +36,8 @@ namespace LabelMakerPro
             _editView.Changed += (_, _) => ShowNext();
             ShowSelected();
             ShowStep();
+            // Pictures of labels that were not saved.
+            _ = Task.Run(LabelImage.RemoveOld);
         }
 
         private void GoTo(int step)
@@ -43,7 +46,7 @@ namespace LabelMakerPro
 
             _step = step;
             if (step == SheetStep) _sheetView.ShowRoundFirst(_designView.Design.Kind == DesignKind.RoundJar);
-            if (step == EditStep) _editView.Start(_designView.Design, _words, _sheetView.Sheet);
+            if (step == EditStep) _editView.Start(_designView.Design, _words, _looks, _sheetView.Sheet);
             ShowStep();
             ScreenReader.Say(this, Messages.StepHere(step));
 
@@ -123,7 +126,7 @@ namespace LabelMakerPro
         {
             if (_isAsking) return;
 
-            if (_words.IsAnythingTyped)
+            if (_words.IsAnythingTyped || _looks.IsAnythingChanged)
             {
                 _isAsking = true;
                 var isSure = await Dialogs.AskAsync(Messages.StartNewTitle, Messages.StartNewText, Messages.StartNew);
@@ -131,6 +134,7 @@ namespace LabelMakerPro
                 if (!isSure) return;
             }
             _words.Clear();
+            _looks.Clear();
             _designView.Reset();
             GoTo(DesignStep);
         }

@@ -21,10 +21,7 @@
             Grid.Row="1"
             Margin="0,0,10,14"
             AutomationProperties.Name="{x:Bind local:Messages.DesignFilter}"
-            GettingFocus="OnFiltersGettingFocus"
-            PreviewKeyDown="OnFiltersKeyDown"
-            Spacing="10"
-            TabFocusNavigation="Once" />
+            Spacing="10" />
 
         <!-- Its cards have a margin of 10 on the right, so the scroll bar has its own room. -->
         <GridView

@@ -12,15 +12,18 @@ namespace LabelMakerPro
             using var document = new PdfDocument();
             // Asks PDF programs to print at the real size. Some don't follow it.
             document.ViewerPreferences.Elements.SetName("/PrintScaling", "/None");
+            // The same picture on many labels is in the file only once.
+            var pictures = new Dictionary<LabelImage, XImage>();
             foreach (var drawing in pages)
             {
                 var page = document.AddPage();
                 page.Width = XUnit.FromMillimeter(drawing.Width);
                 page.Height = XUnit.FromMillimeter(drawing.Height);
                 using var graphics = XGraphics.FromPdfPage(page);
-                foreach (var item in drawing.Items) Draw(graphics, item);
+                foreach (var item in drawing.Items) Draw(graphics, item, pictures);
             }
             document.Save(stream, closeStream: false);
+            foreach (var picture in pictures.Values) picture.Dispose();
         }
 
         private static double Points(double mm) => mm * 72 / 25.4;
@@ -31,7 +34,7 @@ namespace LabelMakerPro
 
         private static XPen Pen(PageItem item, double lineWidth) => new(Colour(item), Points(lineWidth));
 
-        private static void Draw(XGraphics graphics, PageItem item)
+        private static void Draw(XGraphics graphics, PageItem item, Dictionary<LabelImage, XImage> pictures)
         {
             switch (item)
             {
@@ -54,6 +57,11 @@ namespace LabelMakerPro
                 case TextItem text:
                     DrawText(graphics, text);
                     break;
+                case PictureItem picture:
+                    if (!pictures.TryGetValue(picture.Image, out var image))
+                        pictures[picture.Image] = image = XImage.FromStream(picture.Image.OpenFile());
+                    graphics.DrawImage(image, Points(picture.Box));
+                    break;
                 case BarsItem bars:
                     // One shape for all, so that no thin white lines show between boxes that touch.
                     var path = new XGraphicsPath { FillMode = XFillMode.Winding };
@@ -67,8 +75,14 @@ namespace LabelMakerPro
 
         private static void DrawText(XGraphics graphics, TextItem text)
         {
-            var font = LabelFont.Get(text.Size, text.IsBold);
             var brush = new XSolidBrush(Colour(text));
+            if (text.Shape is { } shape)
+            {
+                DrawShape(graphics, text, shape, brush);
+                return;
+            }
+
+            var font = LabelFont.Get(text.Size, text.Face);
             if (text.Spacing == 0)
             {
                 Draw(text.Text, text.Left);
@@ -80,11 +94,26 @@ namespace LabelMakerPro
             foreach (var letter in text.Text.EnumerateRunes().Select(rune => rune.ToString()))
             {
                 Draw(letter, x);
-                x += LabelFont.Measure(letter, text.Size, text.IsBold) + LabelFont.Millimetres(text.Size * text.Spacing);
+                x += LabelFont.Measure(letter, text.Size, text.Face) + LabelFont.Millimetres(text.Size * text.Spacing);
             }
 
             void Draw(string letters, double left) =>
                 graphics.DrawString(letters, font, brush, Points(left), Points(text.Y), XStringFormats.BaseLineLeft);
+        }
+
+        // Letters that PDFsharp can't join or shape: their outlines.
+        private static void DrawShape(XGraphics graphics, TextItem text, ShapedText shape, XBrush brush)
+        {
+            var path = new XGraphicsPath { FillMode = XFillMode.Winding };
+            foreach (var figure in shape.Figures)
+            {
+                path.StartFigure();
+                path.AddBeziers([Place(figure.Start), .. figure.Curves.Select(Place)]);
+                path.CloseFigure();
+            }
+            if (shape.Figures.Count > 0) graphics.DrawPath(brush, path);
+
+            XPoint Place(MmPoint point) => new(Points(text.Left) + point.X * text.Size, Points(text.Y) + point.Y * text.Size);
         }
     }
 }
