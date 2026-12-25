@@ -16,6 +16,9 @@ namespace LabelMakerPro
         {
             InitializeComponent();
 
+            Title = Messages.AppName;
+            AppTitleBar.Title = Messages.AppName;
+
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
 

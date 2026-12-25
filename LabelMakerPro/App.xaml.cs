@@ -1,15 +1,4 @@
-﻿using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Data;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Navigation;
-using Microsoft.UI.Xaml.Shapes;
-using Windows.ApplicationModel;
-using Windows.ApplicationModel.Activation;
-using Windows.Foundation;
-using Windows.Foundation.Collections;
+using Microsoft.UI.Xaml;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -21,7 +10,11 @@ namespace LabelMakerPro
     /// </summary>
     public partial class App : Application
     {
-        private Window? _window;
+        /// <summary>The app's only window.</summary>
+        public static Window? MainWindow { get; private set; }
+
+        /// <summary>True once the window has been activated. Before that, a crash shows no message.</summary>
+        public static bool IsWindowActivated { get; private set; }
 
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
@@ -29,17 +22,21 @@ namespace LabelMakerPro
         /// </summary>
         public App()
         {
-            InitializeComponent();
+            // First, so that errors during startup are logged too.
+            CrashLog.Start(this);
+            // Windows ends the app for an error in this constructor before any handler hears of it.
+            CrashLog.Guard(InitializeComponent, "App start");
         }
 
         /// <summary>
         /// Invoked when the application is launched.
         /// </summary>
         /// <param name="args">Details about the launch request and process.</param>
-        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+        protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
-            _window = new MainWindow();
-            _window.Activate();
+            MainWindow = new MainWindow();
+            MainWindow.Activate();
+            IsWindowActivated = true;
         }
     }
 }
