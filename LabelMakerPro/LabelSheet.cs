@@ -61,6 +61,17 @@ namespace LabelMakerPro
             CornerRadius = 1.5,
         };
 
+        public static LabelSheet A4With8 { get; } = new()
+        {
+            Name = "A4, 8 labels",
+            PageWidth = 210, PageHeight = 297,
+            LabelWidth = 99.1, LabelHeight = 67.7,
+            Columns = 2, Rows = 4,
+            LeftMargin = 4.65, TopMargin = 13.1,
+            StepAcross = 101.6, StepDown = 67.7,
+            CornerRadius = 1.5,
+        };
+
         public static LabelSheet LetterWith30 { get; } = new()
         {
             Name = "US Letter, 30 labels",

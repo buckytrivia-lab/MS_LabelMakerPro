@@ -20,7 +20,7 @@
 - **Only x64 is tested.** x86 and ARM64 are in the project but never built.
 - **Printers differ** in margins and scaling, so labels can be printed a little out of place. Real printing has to be tested by the user.
 - **Wrong paper:** the user can turn off the paper size of the app in the print window, or choose another one. The app learns the paper size when it is asked for pages, so the Print screen has to warn.
-- **Edge of the paper:** many printers can't reach the outer 4 to 6 mm. The outer labels of the Letter sheet start at 4.76 mm, so a line at their edge can be cut off. Compare with `PrintOutcome.Printable`.
+- **Edge of the paper:** many printers can't reach the outer 4 to 6 mm. The outer labels start at 4.76 mm on the Letter sheet and at 4.65 mm on the A4 sheet of 8, so a line at their edge can be cut off. Compare with `PrintOutcome.Printable`.
 - **Scaling by the printer driver:** "fit to page" in the driver's own settings is not visible to the app. The 100 mm line on a test page shows it.
 - **Letters that Segoe UI doesn't have**, such as Hindi or Chinese, will probably be missing in the PDF, while Windows takes another font for the printed page. Arabic letters may not be joined in the PDF. Not tested or solved yet.
 - **Long text** is not wrapped or made smaller yet.
