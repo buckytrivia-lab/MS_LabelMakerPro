@@ -1,0 +1,45 @@
+# Label Maker Pro – rules for Claude Code
+
+Read this at the start of every session. Technical facts and test rules are in NOTES.md; ideas and risks are in FUTURE.md.
+
+## Project and git
+- The project name and folder are fixed. Never rename the project, solution, folders or the namespace LabelMakerPro. The user sees the name "Label Maker Pro".
+- WinUI 3, C#, .NET 10, packaged MSIX, x64 first.
+- Trimming and AOT stay off in every configuration and publish profile. Trimming crashed earlier apps in Release when lists were filled.
+- Package versions are exact, never "*". Change one only when the user agrees.
+- One branch per milestone. Never merge or push unless the user says so.
+
+## Planned libraries
+Add each one only in the milestone that needs it:
+- PDFsharp 6.2.4 (never upgrade)
+- ZXing.Net
+- ClosedXML
+
+## App
+- Four steps: Design, Sheet, Edit, Print.
+- Side menu: New label, My labels, Rate this app, Settings.
+- All label positions and sizes are stored in millimetres.
+- Never copy label designs, sample products, prices, wording or artwork from other label apps. Use only our own designs and made-up products. Do not use label brand names in the app.
+
+## UI
+- Users are mostly older people and office clerks: plain words, clear text labels on buttons, no icon-only buttons for important actions.
+- Light theme is the default, dark is optional, accent is #0B5CBE.
+- All custom colours live in one theme file (made in the milestone that needs the first colour).
+- All repeated user messages live in one place: `Messages.cs`. The app name is there and in Package.appxmanifest: change them together.
+- Never use NumberBox or spin buttons. Number fields are plain TextBoxes with one X button that resets the value.
+
+## Files and folders
+- Never use Process.Start to open folders. Use Launcher.LaunchFolderAsync.
+- `promo/` is the user's own folder for Store images. It is git-ignored. Never read, move, delete, commit or test with its files.
+
+## Errors
+- There is only one crash log: `CrashLog.cs`. Never write label text, list contents or full user file paths to it. Keep its privacy filter.
+- Caught errors: `CrashLog.Write(exception, context)`. It only logs; the app goes on. Pass `withMessage: false` where the error's message may have the user's text in it, such as reading a list or making a barcode.
+- Use `RunLater` instead of DispatcherQueue.TryEnqueue, and `OnTick` instead of DispatcherQueueTimer.Tick. Wrap other callbacks from Windows in `CrashLog.Guard`.
+
+## Reference project (READ-ONLY)
+`C:\Users\Latheef\source\repos\PDFMergeSplit`: for the theme, settings, rating card, crash log, Show in folder and PDF code. Only read it. Never edit, build, run or commit anything there. Copy and adapt its code with this app's names and namespace.
+
+## Testing
+- Follow the safe-testing rules in NOTES.md.
+- Every milestone ends with Debug and Release x64 builds with 0 warnings and 0 errors, and a test of the Release PACKAGED copy.

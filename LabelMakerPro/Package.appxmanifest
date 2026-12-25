@@ -17,7 +17,7 @@
   <mp:PhoneIdentity PhoneProductId="f2f64b72-79d0-4833-b57c-4f335f412639" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>LabelMakerPro</DisplayName>
+    <DisplayName>Label Maker Pro</DisplayName>
     <PublisherDisplayName>Latheef</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap10:PackageIntegrity>
@@ -39,8 +39,8 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="LabelMakerPro"
-        Description="LabelMakerPro"
+        DisplayName="Label Maker Pro"
+        Description="Label Maker Pro"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

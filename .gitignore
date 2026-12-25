@@ -195,6 +195,10 @@ publish/
 # Note: Comment the next line if you want to checkin your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted
 *.pubxml
+# These three only name the platform and the output folder, and the build needs them
+!LabelMakerPro/Properties/PublishProfiles/win-arm64.pubxml
+!LabelMakerPro/Properties/PublishProfiles/win-x64.pubxml
+!LabelMakerPro/Properties/PublishProfiles/win-x86.pubxml
 *.publishproj
 
 # Microsoft Azure Web App publish settings. Comment the next line if you want to
