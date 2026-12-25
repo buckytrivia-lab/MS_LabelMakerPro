@@ -2,13 +2,14 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 
 namespace LabelMakerPro
 {
-    /// <summary>Draws a page with XAML shapes and text, at its real size. For printing.</summary>
+    /// <summary>Draws a page with XAML shapes and text, at its real size. For printing, and for the pictures of labels.</summary>
     public static class XamlPage
     {
         /// <summary>XAML units (1/96 inch) from millimetres.</summary>
@@ -17,14 +18,15 @@ namespace LabelMakerPro
         /// <summary>Millimetres from XAML units.</summary>
         public static double Millimetres(double units) => units * 25.4 / 96;
 
-        public static UIElement Make(PageDrawing drawing)
+        /// <param name="hasPaper">False leaves the page without its white background: for a label that is drawn on something else.</param>
+        public static Canvas Make(PageDrawing drawing, bool hasPaper = true)
         {
             // Rounding would move the labels to whole units, which are 0.26 mm.
             var page = new Canvas
             {
                 Width = Units(drawing.Width),
                 Height = Units(drawing.Height),
-                Background = new SolidColorBrush(Colors.White),
+                Background = hasPaper ? new SolidColorBrush(Colors.White) : null,
                 FlowDirection = FlowDirection.LeftToRight,
                 UseLayoutRounding = false,
             };
@@ -34,7 +36,7 @@ namespace LabelMakerPro
 
         private static Rect Units(MmRect box) => new(Units(box.X), Units(box.Y), Units(box.Width), Units(box.Height));
 
-        private static SolidColorBrush Black => new(Colors.Black);
+        private static SolidColorBrush Brush(PageItem item) => new(item.Colour);
 
         private static UIElement Make(PageItem item) => item switch
         {
@@ -42,8 +44,9 @@ namespace LabelMakerPro
             LineItem line => new Line
             {
                 X1 = Units(line.X1), Y1 = Units(line.Y1), X2 = Units(line.X2), Y2 = Units(line.Y2),
-                Stroke = Black, StrokeThickness = Units(line.LineWidth), UseLayoutRounding = false,
+                Stroke = Brush(line), StrokeThickness = Units(line.LineWidth), UseLayoutRounding = false,
             },
+            ShapeItem shape => MakeShape(shape),
             TextItem text => MakeText(text),
             BarsItem bars => MakeBars(bars),
             _ => throw new NotSupportedException(item.GetType().Name),
@@ -59,7 +62,7 @@ namespace LabelMakerPro
             Shape shape = outline.Shape == LabelShape.Round ? new Ellipse() : new Rectangle { RadiusX = radius, RadiusY = radius };
             shape.Width = Units(box.Width);
             shape.Height = Units(box.Height);
-            shape.Stroke = Black;
+            shape.Stroke = Brush(outline);
             shape.StrokeThickness = Units(outline.LineWidth);
             shape.UseLayoutRounding = false;
             Canvas.SetLeft(shape, Units(box.X));
@@ -67,21 +70,33 @@ namespace LabelMakerPro
             return shape;
         }
 
+        private static Polygon MakeShape(ShapeItem shape)
+        {
+            var points = new PointCollection();
+            foreach (var point in shape.Points) points.Add(new(Units(point.X), Units(point.Y)));
+            return new() { Points = points, Fill = Brush(shape), FillRule = FillRule.Nonzero, UseLayoutRounding = false };
+        }
+
         private static TextBlock MakeText(TextItem text)
         {
             var block = new TextBlock
             {
                 Text = text.Text,
-                FontFamily = new FontFamily(PdfPages.FontName),
+                FontFamily = new FontFamily(LabelFont.Name),
                 FontSize = text.Size * 96 / 72,
                 FontWeight = text.IsBold ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = Black,
+                Foreground = Brush(text),
+                CharacterSpacing = (int)Math.Round(text.Spacing * 1000),
                 // The text size of Windows is for the screen, not for labels.
                 IsTextScaleFactorEnabled = false,
                 UseLayoutRounding = false,
             };
+            // LabelFont doesn't have these, and PDFsharp can't draw them.
+            Typography.SetKerning(block, false);
+            Typography.SetStandardLigatures(block, false);
+            Typography.SetContextualAlternates(block, false);
             block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Canvas.SetLeft(block, Units(text.X) - (text.IsCentred ? block.DesiredSize.Width / 2 : 0));
+            Canvas.SetLeft(block, Units(text.Left));
             Canvas.SetTop(block, Units(text.Y) - block.BaselineOffset);
             return block;
         }
@@ -90,7 +105,7 @@ namespace LabelMakerPro
         {
             var shapes = new GeometryGroup { FillRule = FillRule.Nonzero };
             foreach (var bar in bars.Bars) shapes.Children.Add(new RectangleGeometry { Rect = Units(bar) });
-            return new() { Data = shapes, Fill = Black, UseLayoutRounding = false };
+            return new() { Data = shapes, Fill = Brush(bars), UseLayoutRounding = false };
         }
     }
 }

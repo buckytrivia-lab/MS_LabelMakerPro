@@ -5,6 +5,8 @@ namespace LabelMakerPro
     {
         public double Right => X + Width;
         public double Bottom => Y + Height;
+
+        public MmRect Move(double right, double down) => this with { X = X + right, Y = Y + down };
     }
 
     public enum LabelShape

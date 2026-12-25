@@ -66,7 +66,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- The Sheet step is added here when the page is made. -->
+                    <!-- The Design, Sheet and Edit steps are added here when the page is made. -->
                     <Grid x:Name="StepPart" Grid.Row="1">
                         <!-- Only while the app is being made. See FUTURE.md. -->
                         <TextBlock
@@ -74,11 +74,28 @@
                             Margin="24,18"
                             FontSize="15"
                             Foreground="{ThemeResource QuietTextBrush}"
+                            Text="{x:Bind local:Messages.NotBuiltYet}"
                             TextWrapping="Wrap" />
                     </Grid>
 
                     <Border Grid.Row="2" BorderBrush="{ThemeResource LineBrush}" BorderThickness="0,1,0,0" Background="{ThemeResource PageBrush}">
-                        <Grid Margin="24,11">
+                        <Grid Margin="24,11" ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                x:Name="SelectedPart"
+                                VerticalAlignment="Center"
+                                FontSize="15"
+                                Foreground="{ThemeResource QuietTextBrush}"
+                                TextTrimming="CharacterEllipsis">
+                                <Run Text="{x:Bind local:Messages.Selected}" />
+                                <Run
+                                    x:Name="SelectedText"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextBrush}" />
+                            </TextBlock>
                             <Button
                                 x:Name="BackButton"
                                 HorizontalAlignment="Left"
@@ -92,6 +109,7 @@
                             </Button>
                             <Button
                                 x:Name="NextButton"
+                                Grid.Column="1"
                                 HorizontalAlignment="Right"
                                 Click="OnNext"
                                 Style="{StaticResource NextButtonStyle}">
