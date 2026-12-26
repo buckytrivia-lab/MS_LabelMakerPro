@@ -21,6 +21,9 @@ namespace LabelMakerPro
         public static Color Strip { get; } = Get("LabelStripColor");
         public static Color Company { get; } = Get("LabelGreenColor");
 
+        /// <summary>The line to cut along.</summary>
+        public static Color Outline { get; } = Get("LabelDarkGreyColor");
+
         /// <summary>The examples in the preview: on white, on the yellow panel and on the blue band.</summary>
         public static Color Example { get; } = Get("LabelExampleColor");
         public static Color ExampleOnOffer { get; } = Get("LabelExampleOnOfferColor");

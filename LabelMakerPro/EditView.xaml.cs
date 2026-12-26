@@ -143,7 +143,7 @@ namespace LabelMakerPro
             foreach (var (field, box) in _boxes)
             {
                 if (field == _design.CodeField) ShowCodeNote(box, field, label.BarcodeProblem);
-                else box.ShowNote(NoteKind.Wrong, IsMissing(label, field) ? Messages.LettersMissing : label.TooLong.Contains(field) ? Messages.TextTooLong : "");
+                else box.ShowNote(NoteKind.Wrong, IsMissing(label, field) ? Messages.LettersMissing : LabelDesign.PartsOf(field).Any(label.TooLong.Contains) ? Messages.TextTooLong : "");
             }
 
             CanGoOn = LabelLayout.HasContent(_design, _words, look)
@@ -153,7 +153,8 @@ namespace LabelMakerPro
 
         // The word before the old price is drawn together with it.
         private bool IsMissing(DrawnLabel label, LabelField field) =>
-            !_words.IsEmpty(field) && label.Texts.GetValueOrDefault(field == LabelField.BeforeWord ? LabelField.OldPrice : field) is { IsMissing: true };
+            !_words.IsEmpty(field) && LabelDesign.PartsOf(field == LabelField.BeforeWord ? LabelField.OldPrice : field)
+                .Any(part => label.Texts.GetValueOrDefault(part) is { IsMissing: true });
 
         private void ShowCodeNote(WordBox box, LabelField field, BarcodeProblem problem)
         {

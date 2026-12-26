@@ -29,7 +29,11 @@ Read this at the start of every session. Technical facts and test rules are in N
 - What the user changes is in a `LabelLook`, one for each design. Barcodes always stay black on white.
 - The user's picture is a `LabelImage`, a copy in the app's own folder. Never keep the path of the original file. The placeholder for a picture is never printed.
 - Prices are text: never change or calculate them.
-- Print with `SheetPrinter` and XAML shapes and text, never with an image of the page. Never scale a page to fit. Warn the user if `IsPaperRight` is false.
+- Print with `SheetPrinter` and XAML shapes and text, never with an image of the page. Never scale a page to fit. Wrong paper has a warning in the print window, and another one afterwards if `IsPaperRight` is false.
+- What is printed comes only from a `LabelJob`, for the preview of the sheet, the print and the PDF. The stripes, "Used" and the label edges are only in `SheetPreview`, never in a `PageDrawing`.
+- "Move right" and "Move down" are a `SheetMove`, saved for each sheet. The test page (`TestPage`) uses them too.
+- Save PDFs with `PdfFile.SaveAsync`: in the background, and never half a file.
+- Count finished prints and PDFs only with `FinishedJobs.Add`, never test pages.
 - Make barcodes with `Barcode.Make` only. If one does not fit, tell the user: never squeeze it.
 - Never guess missing digits of a barcode from Excel.
 - Never copy label designs, sample products, prices, wording or artwork from other label apps. Use only our own designs and made-up products. Do not use label brand names in the app.
@@ -42,9 +46,12 @@ Read this at the start of every session. Technical facts and test rules are in N
 - All repeated user messages live in one place: `Messages.cs`, also the names and examples of the label fields. The app name is there and in Package.appxmanifest: change them together.
 - Never use NumberBox or spin buttons. Number fields are plain TextBoxes with one X button that resets the value (`ResetBox`). Fields for the words on a label are a `WordBox`. `Numbers` reads them: "38.1", "38,1" and "2 5/8" are all right.
 - A row of RadioButtons that is made for arrow keys uses `OneTabStop`.
+- Messages about a print or a saved file are in a `NoteBar`, not in a dialog.
+- No brush with a repeating gradient: WinUI then draws the colours beside it too dark.
 
 ## Files and folders
-- Never use Process.Start to open folders. Use Launcher.LaunchFolderAsync.
+- Never use Process.Start to open folders. Use `ShowInFolder`, and only when the user asks for it.
+- Names for new files come from `FileNames`.
 - `promo/` is the user's own folder for Store images. It is git-ignored. Never read, move, delete, commit or test with its files.
 
 ## Errors

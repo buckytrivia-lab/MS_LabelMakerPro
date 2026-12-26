@@ -33,6 +33,9 @@ namespace LabelMakerPro
     public enum LabelField
     {
         Address,
+
+        /// <summary>Only for the look: the first line of the address. The other lines have the look of Address.</summary>
+        AddressFirstLine,
         ProductName,
         Details,
 
@@ -84,6 +87,13 @@ namespace LabelMakerPro
         };
 
         public string Name => Messages.DesignName(Kind);
+
+        /// <summary>What can have a look of its own.</summary>
+        public IEnumerable<LabelField> LookParts => Fields.SelectMany(PartsOf);
+
+        /// <summary>The parts of the label where the words of a field are. Nearly always the field itself.</summary>
+        public static LabelField[] PartsOf(LabelField field) =>
+            field == LabelField.Address ? [LabelField.AddressFirstLine, LabelField.Address] : [field];
 
         /// <summary>The field with the text of the barcode or QR code. Null if the design has none.</summary>
         public LabelField? CodeField =>

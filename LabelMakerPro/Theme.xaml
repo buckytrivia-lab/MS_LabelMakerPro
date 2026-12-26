@@ -78,13 +78,17 @@
             <SolidColorBrush x:Key="QuietTextBrush" Color="#586172" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#B42323" />
             <SolidColorBrush x:Key="GoodTextBrush" Color="#0F7038" />
-            <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
+            <!-- Accent, and what is chosen. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
             <SolidColorBrush x:Key="AccentBrush" Color="#0B5CBE" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="#0A53AB" />
             <SolidColorBrush x:Key="AccentPressedBrush" Color="#094995" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="SoftAccentBrush" Color="#E6EFFB" />
             <SolidColorBrush x:Key="SoftAccentTextBrush" Color="#0B5CBE" />
+            <SolidColorBrush x:Key="OnSoftAccentBrush" Color="#1B1F27" />
+            <!-- Behind a good message and behind one about a problem, for text in TextBrush. -->
+            <SolidColorBrush x:Key="SoftGoodBrush" Color="#E5F4EA" />
+            <SolidColorBrush x:Key="SoftErrorBrush" Color="#FBEAEA" />
             <!-- Buttons and boxes -->
             <SolidColorBrush x:Key="ControlFillBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ControlHoverBrush" Color="#EDF1F6" />
@@ -95,6 +99,9 @@
             <SolidColorBrush x:Key="LabelEdgeBrush" Color="#7C879B" />
             <SolidColorBrush x:Key="PaperEdgeBrush" Color="#B9C1CE" />
             <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
+            <!-- The labels that are used already: stripes, and the word on white. Never printed. -->
+            <SolidColorBrush x:Key="UsedStripeBrush" Color="#DDE3EE" />
+            <SolidColorBrush x:Key="UsedTextBrush" Color="#586172" />
             <!-- Around the chosen words. It lies on a white label, so it is dark in every theme. -->
             <SolidColorBrush x:Key="FrameBrush" Color="#0B5CBE" />
             <!-- The app mark -->
@@ -182,13 +189,17 @@
             <SolidColorBrush x:Key="QuietTextBrush" Color="#B1B9C7" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#F49A9A" />
             <SolidColorBrush x:Key="GoodTextBrush" Color="#7BD79C" />
-            <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
+            <!-- Accent, and what is chosen. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
             <SolidColorBrush x:Key="AccentBrush" Color="#7DB4F7" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="#93C1F8" />
             <SolidColorBrush x:Key="AccentPressedBrush" Color="#69A3E8" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="#0A1A30" />
             <SolidColorBrush x:Key="SoftAccentBrush" Color="#273A55" />
             <SolidColorBrush x:Key="SoftAccentTextBrush" Color="#7DB4F7" />
+            <SolidColorBrush x:Key="OnSoftAccentBrush" Color="#F2F4F8" />
+            <!-- Behind a good message and behind one about a problem, for text in TextBrush. -->
+            <SolidColorBrush x:Key="SoftGoodBrush" Color="#1F3A2B" />
+            <SolidColorBrush x:Key="SoftErrorBrush" Color="#45272B" />
             <!-- Buttons and boxes -->
             <SolidColorBrush x:Key="ControlFillBrush" Color="#313640" />
             <SolidColorBrush x:Key="ControlHoverBrush" Color="#3A404B" />
@@ -199,6 +210,9 @@
             <SolidColorBrush x:Key="LabelEdgeBrush" Color="#7C879B" />
             <SolidColorBrush x:Key="PaperEdgeBrush" Color="#B9C1CE" />
             <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
+            <!-- The labels that are used already: stripes, and the word on white. Never printed. -->
+            <SolidColorBrush x:Key="UsedStripeBrush" Color="#DDE3EE" />
+            <SolidColorBrush x:Key="UsedTextBrush" Color="#586172" />
             <!-- Around the chosen words. It lies on a white label, so it is dark in every theme. -->
             <SolidColorBrush x:Key="FrameBrush" Color="#0B5CBE" />
             <!-- The app mark -->
@@ -287,13 +301,17 @@
             <SolidColorBrush x:Key="QuietTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="GoodTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
-            <!-- Accent, and what is chosen. SoftAccentTextBrush is for text and icons on SoftAccentBrush. -->
+            <!-- Accent, and what is chosen. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
             <SolidColorBrush x:Key="AccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="AccentPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
             <SolidColorBrush x:Key="SoftAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="SoftAccentTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="OnSoftAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <!-- Behind a good message and behind one about a problem, for text in TextBrush. -->
+            <SolidColorBrush x:Key="SoftGoodBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="SoftErrorBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <!-- Buttons and boxes -->
             <SolidColorBrush x:Key="ControlFillBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="ControlHoverBrush" Color="{ThemeResource SystemColorWindowColor}" />
@@ -304,6 +322,9 @@
             <SolidColorBrush x:Key="LabelEdgeBrush" Color="#000000" />
             <SolidColorBrush x:Key="PaperEdgeBrush" Color="#000000" />
             <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
+            <!-- The labels that are used already: stripes, and the word on white. Never printed. -->
+            <SolidColorBrush x:Key="UsedStripeBrush" Color="#A0A0A0" />
+            <SolidColorBrush x:Key="UsedTextBrush" Color="#000000" />
             <!-- Around the chosen words. It lies on a white label, so it is dark in every theme. -->
             <SolidColorBrush x:Key="FrameBrush" Color="#0B5CBE" />
             <!-- The app mark -->

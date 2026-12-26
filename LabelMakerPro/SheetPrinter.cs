@@ -1,6 +1,8 @@
+using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Printing;
 using Windows.Graphics.Printing;
+using Windows.Graphics.Printing.OptionDetails;
 using WinRT.Interop;
 
 namespace LabelMakerPro
@@ -12,8 +14,8 @@ namespace LabelMakerPro
         Cancelled,
         Failed,
 
-        /// <summary>This PC can't print at all.</summary>
-        NotSupported,
+        /// <summary>This PC has no printer, or can't print at all.</summary>
+        NoPrinter,
     }
 
     /// <param name="Paper">The paper that the printer used, in millimetres. Null if Windows never asked for a page.</param>
@@ -31,11 +33,13 @@ namespace LabelMakerPro
         /// Shows the print window, and ends when the pages are sent or the user has cancelled. Call it on the UI thread,
         /// and not again before it has ended.
         /// </summary>
-        /// <param name="title">The name of the print job. The user can see it in the printer's list.</param>
-        /// <param name="pages">Every page with the full size of the paper, such as from XamlPage.</param>
-        public static async Task<PrintOutcome> PrintAsync(Window window, string title, LabelSheet sheet, IReadOnlyList<UIElement> pages)
+        /// <param name="count">How many pages.</param>
+        /// <param name="makePage">Makes a page, from 1, with the full size of the paper, such as from XamlPage.</param>
+        /// <param name="onPage">Called after each page that is sent, with its number.</param>
+        public static async Task<PrintOutcome> PrintAsync(
+            Window window, LabelSheet sheet, int count, Func<int, UIElement> makePage, Action<int> onPage)
         {
-            if (!PrintManager.IsSupported()) return new(PrintResult.NotSupported);
+            if (!PrintManager.IsSupported() || !HasPrinter()) return new(PrintResult.NoPrinter);
 
             var ended = new TaskCompletionSource<PrintResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             MmRect? paper = null, printable = null;
@@ -49,21 +53,34 @@ namespace LabelMakerPro
                 paper = new(0, 0, XamlPage.Millimetres(size.Width), XamlPage.Millimetres(size.Height));
                 printable = new(XamlPage.Millimetres(area.X), XamlPage.Millimetres(area.Y),
                     XamlPage.Millimetres(area.Width), XamlPage.Millimetres(area.Height));
-                document.SetPreviewPageCount(pages.Count, PreviewPageCountType.Final);
+                Warn(e.PrintTaskOptions, sheet, paper.Value);
+                document.SetPreviewPageCount(count, PreviewPageCountType.Final);
             }, "Print pages");
             document.GetPreviewPage += (_, e) =>
-                CrashLog.Guard(() => document.SetPreviewPage(e.PageNumber, pages[e.PageNumber - 1]), "Print preview");
-            document.AddPages += (_, _) => CrashLog.Guard(() =>
+                CrashLog.Guard(() => document.SetPreviewPage(e.PageNumber, makePage(e.PageNumber)), "Print preview");
+            document.AddPages += (_, _) => CrashLog.Guard(() => AddPage(1), "Print");
+
+            // One after the other, so that the window can be used while there are many.
+            void AddPage(int page)
             {
-                foreach (var page in pages) document.AddPage(page);
-                document.AddPagesComplete();
-            }, "Print");
+                if (page > count)
+                {
+                    document.AddPagesComplete();
+                    return;
+                }
+                document.AddPage(makePage(page));
+                onPage(page);
+                window.DispatcherQueue.RunLater(() => AddPage(page + 1));
+            }
 
             void OnRequested(PrintManager sender, PrintTaskRequestedEventArgs e) => CrashLog.Guard(() =>
             {
-                var task = e.Request.CreatePrintTask(title, args => CrashLog.Guard(() => args.SetSource(source), "Print source"));
+                var task = e.Request.CreatePrintTask(Messages.AppName, args => CrashLog.Guard(() => args.SetSource(source), "Print source"));
                 task.Options.MediaSize = GetMediaSize(sheet);
                 task.Options.Orientation = PrintOrientation.Portrait;
+                // Otherwise the user could not see which paper is used.
+                var shown = PrintTaskOptionDetails.GetFromPrintTaskOptions(task.Options).DisplayedOptions;
+                if (!shown.Contains(StandardPrintTaskOptions.MediaSize)) shown.Add(StandardPrintTaskOptions.MediaSize);
                 task.Completed += (_, args) => ended.TrySetResult(args.Completion switch
                 {
                     PrintTaskCompletion.Submitted => PrintResult.Sent,
@@ -93,14 +110,34 @@ namespace LabelMakerPro
             }
         }
 
+        // The warning is in the print window, below the paper size or the direction. An error text there would turn its Print
+        // button off, also for a printer that only says its paper wrong.
+        private static void Warn(PrintTaskOptions options, LabelSheet sheet, MmRect paper)
+        {
+            var all = PrintTaskOptionDetails.GetFromPrintTaskOptions(options).Options;
+            var isSideways = IsRight(new(0, 0, paper.Height, paper.Width), sheet);
+            if (all.TryGetValue(StandardPrintTaskOptions.MediaSize, out var option) && option is PrintMediaSizeOptionDetails size)
+                size.WarningText = IsRight(paper, sheet) || isSideways ? "" : Messages.WrongPaperBefore(sheet.Paper);
+            if (all.TryGetValue(StandardPrintTaskOptions.Orientation, out option) && option is PrintOrientationOptionDetails direction)
+                direction.WarningText = isSideways ? Messages.SidewaysBefore : "";
+        }
+
         private static bool IsRight(MmRect paper, LabelSheet sheet) =>
             Math.Abs(paper.Width - sheet.PageWidth) <= PaperTolerance && Math.Abs(paper.Height - sheet.PageHeight) <= PaperTolerance;
 
-        private static PrintMediaSize GetMediaSize(LabelSheet sheet) => (sheet.PageWidth, sheet.PageHeight) switch
+        private static PrintMediaSize GetMediaSize(LabelSheet sheet) =>
+            sheet.Paper == PaperSize.A4 ? PrintMediaSize.IsoA4 : PrintMediaSize.NorthAmericaLetter;
+
+        /// <summary>Windows knows a printer, also one in the network or one that makes files.</summary>
+        private static bool HasPrinter()
         {
-            (210, 297) => PrintMediaSize.IsoA4,
-            (215.9, 279.4) => PrintMediaSize.NorthAmericaLetter,
-            _ => PrintMediaSize.Default,
-        };
+            const uint localAndConnected = 2 | 4;
+            // With no room for the answer it fails, and says how much it needs. 0 is for no printer.
+            EnumPrinters(localAndConnected, null, 4, 0, 0, out var needed, out _);
+            return needed > 0;
+        }
+
+        [DllImport("winspool.drv", EntryPoint = "EnumPrintersW", CharSet = CharSet.Unicode)]
+        private static extern bool EnumPrinters(uint flags, string? name, uint level, nint buffer, uint size, out uint needed, out uint count);
     }
 }

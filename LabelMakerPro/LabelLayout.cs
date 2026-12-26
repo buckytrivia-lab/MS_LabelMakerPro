@@ -264,9 +264,21 @@ namespace LabelMakerPro
             // With a picture there is less room, so it starts further left.
             if (HasPicture) left = Math.Max(_edge, left * 0.7);
             var region = IsRound ? _area : _area.With(left, _area.Box.Y, _area.Box.Right, _area.Box.Bottom);
-            Color? first = _design.Kind == DesignKind.ReturnAddress ? LabelColours.Company : null;
-            result.Add(LabelStack.Make(Main(result, region, side), side, Shown(Text(LabelField.Address, 12.4, isFirstBold: true, first: first))));
+            result.Add(LabelStack.Make(Main(result, region, side), side, AddressLines()));
             return result;
+        }
+
+        // The first line has a look of its own. While the user has not chosen a size, all lines have the same one.
+        private List<StackPart> AddressLines()
+        {
+            const double size = 12.4;
+            var lines = Lines(LabelField.Address);
+            Color? colour = _design.Kind == DesignKind.ReturnAddress ? LabelColours.Company : null;
+            var first = Text(LabelField.Address, size, isBold: true, colour: colour, lines: lines[..1], part: LabelField.AddressFirstLine)!;
+            if (lines.Count == 1) return [first];
+            var others = Text(LabelField.Address, size, lines: lines[1..])!;
+            others.Above = first;
+            return [first, others];
         }
 
         private TextPart? Name(double size = 13) => Text(LabelField.ProductName, size, isBold: true);
@@ -764,32 +776,32 @@ namespace LabelMakerPro
             .Where(letter => letter is not ('\u00ad' or '\ufe0e' or '\ufe0f' or '\ufeff'))
             .Select(letter => char.IsControl(letter) || letter is '\u2028' or '\u2029' ? ' ' : letter)).Trim();
 
+        /// <summary>The lines of a field where the user can type several.</summary>
+        private List<string> Lines(LabelField field)
+        {
+            var typed = _words.IsEmpty(field) ? Messages.Example(field, _design.Kind, _codeKind) : _words[field];
+            List<string> lines = [.. typed.ReplaceLineEndings("\n").Split('\n').Select(Clean)];
+            while (lines.Count > 1 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
+            while (lines.Count > 1 && lines[0].Length == 0) lines.RemoveAt(0);
+            if (field == LabelField.Address && lines.Any(line => line.Length > 0)) lines.RemoveAll(line => line.Length == 0);
+            return lines;
+        }
+
         /// <param name="example">The colour of an example in the preview.</param>
-        /// <param name="first">The colour of the first line.</param>
+        /// <param name="lines">Only these lines of the field.</param>
+        /// <param name="part">Whose look it has. Null for the look of the field.</param>
         /// <param name="on">The usual colour of the panel that it stands on. Null for white paper.</param>
         /// <returns>Null if it is not on the label.</returns>
         private TextPart? Text(
-            LabelField field, double size, double gap = 0, bool isBold = false, bool isFirstBold = false, Color? colour = null,
-            Color? example = null, double spacing = 0, bool prefersOneLine = false, string? text = null, Color? first = null, Color? on = null)
+            LabelField field, double size, double gap = 0, bool isBold = false, Color? colour = null, Color? example = null, double spacing = 0,
+            bool prefersOneLine = false, string? text = null, Color? on = null, List<string>? lines = null, LabelField? part = null)
         {
             if (!Has(field)) return null;
 
             var isExample = _words.IsEmpty(field);
-            List<string> lines;
-            if (LabelDesign.HasLines(field))
-            {
-                var typed = isExample ? Messages.Example(field, _design.Kind, _codeKind) : _words[field];
-                lines = [.. typed.ReplaceLineEndings("\n").Split('\n').Select(Clean)];
-                while (lines.Count > 1 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
-                while (lines.Count > 1 && lines[0].Length == 0) lines.RemoveAt(0);
-                if (field == LabelField.Address) lines.RemoveAll(line => line.Length == 0);
-            }
-            else
-            {
-                lines = [text ?? Words(field)];
-            }
+            lines ??= LabelDesign.HasLines(field) ? Lines(field) : [text ?? Words(field)];
 
-            var look = _look[field];
+            var look = _look[part ?? field];
             var ink = look.Colour ?? colour ?? LabelColours.Ink;
             // On a panel with another colour the words stay readable, unless the user has chosen their colour.
             var isOnOther = on is not null && _look.PartColour is not null && _look.PartColour != on;
@@ -806,14 +818,9 @@ namespace LabelMakerPro
             var face = new LabelFace(look.Font, look.IsBold ?? isBold, look.IsItalic ?? false, _han);
             return new()
             {
-                Field = field,
+                Field = part ?? field,
                 Face = face,
-                Lines =
-                [
-                    .. lines.Select((line, index) => new TextLine(line,
-                        LabelFont.For(line, face with { IsBold = look.IsBold ?? (isBold || isFirstBold && index == 0) }),
-                        index == 0 && look.Colour is null && !isPale ? first : null)),
-                ],
+                Lines = [.. lines.Select(line => new TextLine(line, LabelFont.For(line, face)))],
                 Size = Math.Min(size * _factor, size >= 13 ? LargestTitle : LargestText),
                 Wanted = look.Size,
                 Side = look.Side,

@@ -10,12 +10,14 @@ namespace LabelMakerPro
         private const int DesignStep = 1;
         private const int SheetStep = 2;
         private const int EditStep = 3;
+        private const int PrintStep = 4;
 
         private readonly StepButton[] _buttons;
         private readonly DesignView _designView = new();
         private readonly SheetView _sheetView = new() { Visibility = Visibility.Collapsed };
 
         private readonly EditView _editView = new() { Visibility = Visibility.Collapsed };
+        private readonly PrintView _printView = new() { Visibility = Visibility.Collapsed };
         private readonly LabelWords _words = new();
         private readonly LabelLooks _looks = new();
         private bool _isAsking;
@@ -31,9 +33,11 @@ namespace LabelMakerPro
             StepPart.Children.Add(_designView);
             StepPart.Children.Add(_sheetView);
             StepPart.Children.Add(_editView);
+            StepPart.Children.Add(_printView);
             _designView.Changed += (_, _) => ShowSelected();
             _sheetView.Changed += (_, _) => ShowNext();
             _editView.Changed += (_, _) => ShowNext();
+            _printView.Changed += (_, _) => ShowPrintButtons();
             ShowSelected();
             ShowStep();
             // Pictures of labels that were not saved.
@@ -47,6 +51,7 @@ namespace LabelMakerPro
             _step = step;
             if (step == SheetStep) _sheetView.ShowRoundFirst(_designView.Design.Kind == DesignKind.RoundJar);
             if (step == EditStep) _editView.Start(_designView.Design, _words, _looks, _sheetView.Sheet);
+            if (step == PrintStep) _printView.Start(_designView.Design, _words, _looks[_designView.Design.Kind], _sheetView.Sheet);
             ShowStep();
             ScreenReader.Say(this, Messages.StepHere(step));
 
@@ -56,7 +61,8 @@ namespace LabelMakerPro
                 return;
             }
             // A button that is gone or off can't keep the keyboard.
-            var button = step == 1 ? NextButton : step == _buttons.Length || !NextButton.IsEnabled ? BackButton : null;
+            var button = step == 1 ? NextButton : step == PrintStep && PrintButton.IsEnabled ? PrintButton
+                : step == PrintStep || !NextButton.IsEnabled ? BackButton : null;
             button?.Focus(FocusState.Programmatic);
         }
 
@@ -70,7 +76,8 @@ namespace LabelMakerPro
             ShowIn(_designView, DesignStep);
             ShowIn(_sheetView, SheetStep);
             ShowIn(_editView, EditStep);
-            ShowIn(NotBuiltText, _buttons.Length);
+            ShowIn(_printView, PrintStep);
+            ShowIn(PrintButtons, PrintStep);
             ShowIn(SelectedPart, DesignStep);
             BackButton.Visibility = _step > 1 ? Visibility.Visible : Visibility.Collapsed;
             ShowNext();
@@ -92,6 +99,30 @@ namespace LabelMakerPro
                 EditStep => _editView.CanGoOn,
                 _ => true,
             };
+        }
+
+        private void ShowPrintButtons()
+        {
+            CountText.Text = _printView.CountText;
+            PrintButton.IsEnabled = SaveButton.IsEnabled = _printView.CanPrint;
+        }
+
+        private async void OnPrint(object sender, RoutedEventArgs e)
+        {
+            await _printView.PrintAsync();
+            FocusAgain(PrintButton);
+        }
+
+        private async void OnSave(object sender, RoutedEventArgs e)
+        {
+            await _printView.SaveAsync();
+            FocusAgain(SaveButton);
+        }
+
+        // It was off for a moment, and lost the keyboard.
+        private void FocusAgain(Button button)
+        {
+            if (_step == PrintStep && button.IsEnabled) button.Focus(FocusState.Programmatic);
         }
 
         private void OnStep(object sender, RoutedEventArgs e)
@@ -135,6 +166,7 @@ namespace LabelMakerPro
             }
             _words.Clear();
             _looks.Clear();
+            _printView.Reset();
             _designView.Reset();
             GoTo(DesignStep);
         }

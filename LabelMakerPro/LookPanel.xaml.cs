@@ -61,7 +61,7 @@ namespace LabelMakerPro
         public void Start(LabelDesign design, LabelLook look)
         {
             _turn++;
-            if (design != _design) _wanted = design.Fields[0];
+            if (design != _design) _wanted = design.LookParts.First();
             (_design, Look, _beforeOriginal) = (design, look, null);
             ShowError("");
         }
@@ -71,7 +71,7 @@ namespace LabelMakerPro
         {
             _label = label;
             _isFilling = true;
-            List<LabelField?> choices = [.. _design.Fields.Where(label.Texts.ContainsKey).Select(field => (LabelField?)field)];
+            List<LabelField?> choices = [.. _design.LookParts.Where(label.Texts.ContainsKey).Select(field => (LabelField?)field)];
             if (label.Part is not null) choices.Add(null);
             if (!choices.SequenceEqual(_choices))
             {
@@ -102,7 +102,7 @@ namespace LabelMakerPro
         }
 
         private string NameOf(LabelField? field) => field is { } words
-            ? Messages.FieldName(words, _design.Kind, default)
+            ? Messages.LookPartName(words, _design.Kind)
             : Messages.PartName(_design.Kind);
 
         private void ShowChoice(DrawnLabel label)
