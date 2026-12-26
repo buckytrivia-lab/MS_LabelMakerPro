@@ -37,6 +37,7 @@ namespace LabelMakerPro
         {
             var window = new MainWindow();
             MainWindow = window;
+            RatingPrompt.Start(window);
             // First the window with its title, so that the user sees that the app starts. Then what is in it.
             window.Activate();
             IsWindowActivated = true;

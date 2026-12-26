@@ -42,7 +42,9 @@
 - First size 1280 x 720, smallest 900 x 600 (at 100 % scale). Size, place and maximized are saved when the window closes. If that place is on no screen any more, the window opens in the middle of the main screen.
 - The window shows first, and `MainPage` is made after its first frame.
 - `StepButton` has three states: Done (tick, can be clicked), Here and Later. Going back makes the later steps unfinished again.
-- New label goes from Settings back to the step where the user was. In the steps it starts a new label at step 1, and asks first if something is typed.
+- Side menu: New label and My labels at the top, Rate this app (a button, not a page) and Settings at the bottom. Arrow keys move the focus, Space opens the page.
+- New label goes from Settings back to the step where the user was, and from My labels too if there is unsaved work. Otherwise it starts a new label at step 1, and asks first if there is unsaved work.
+- In a small window the number of labels in the bottom bar has two lines, so that all four buttons of the Print step fit.
 
 ### Theme (Theme.xaml, Styles.xaml, AppTheme.cs, adapted from PDFMergeSplit)
 - Light is the default. `AppTheme.Choose` changes it at once and saves it. Dialogs need `AppTheme.Follow`; `Dialogs` does that.
@@ -52,8 +54,8 @@
 - Scroll bars stay visible: see the style in Styles.xaml. `ScrollBars` draws them when a smaller window or more content makes them necessary: WinUI alone would wait for the first scrolling.
 
 ### Settings file (AppSettings.cs)
-- `settings.json` in LocalState, beside crash.log. In it: theme, units, last list and sheet, place of the window, own sizes in millimetres, the move of each sheet, and the number of finished jobs.
-- Deleting an own size also deletes its move.
+- `settings.json` in LocalState, beside crash.log. In it: theme, units, last list and sheet, place of the window, own sizes in millimetres, the move of each sheet, the number of finished jobs and of the labels on them, and what is known about the rating card.
+- Deleting an own size keeps its move: a saved label can still have that sheet.
 - Every change reads the file again, changes one thing and writes it at once, through `settings.json.new`. So two open windows don't undo each other's changes.
 - Damaged file: it is copied to `settings.damaged.json` (over an older copy) and the app starts without settings. If only some own sizes are wrong, those are dropped and the rest is kept.
 - If Windows doesn't let the app read the file, it is not overwritten: changes count until the app closes.
@@ -111,6 +113,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Own sizes: 1 to 50 labels in a line, labels from 3 mm. Up to 0.05 mm over the edge of the page is not an error, because inches are rounded. Round labels have one size, the width.
 - `OwnSizeForm.Field` keeps the value beside its text, so changing the units back and forth changes nothing.
 - Next saves the size that is still in the boxes. Without a save they keep what was typed until the app closes.
+- A saved label brings its own measurements. If its sheet is in no list any more, because the own size was deleted or changed, it is the first card, with the mark "From this label". New label takes it away.
 - WinUI's own X in a TextBox is hidden when the box gets the keyboard, not when it loads: a box that is hidden then has no parts yet.
 
 ### Design step (DesignView, LabelDesign.cs)
@@ -119,7 +122,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - The filter buttons are one Tab stop. That turns off WinUI's own arrow keys, so `OneTabStop` handles them. The Look panel uses it too.
 
 ### Edit step (EditView, WordBox, LabelWords.cs)
-- `LabelWords` keeps the words of all designs by field, until New label or until the app closes. Designs with the same `LabelField` share its words. Price and New price are the same field.
+- `LabelWords` keeps the words of all designs by field, until New label, until another label is opened or until the app closes. Designs with the same `LabelField` share its words. Price and New price are the same field.
 - OFFER and Before are in their boxes from the start and are printed. They don't count as something typed.
 - While nothing is typed, the preview shows all examples. From the first word on, empty fields are gone from the label, in the preview and in print, and the other words use their room (up to 35 % larger). The examples stay in the boxes.
 - Barcode: the same. Only while a number is wrong, the pale example is in its place. Blank never shows an example of a barcode.
@@ -127,7 +130,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Next is off while there is nothing to print (a picture alone is enough) and while the barcode is wrong or doesn't fit. A text that is too long doesn't turn it off: it is printed as in the preview, with "...".
 
 ### Look panel (LookPanel, ColourRow, LabelLook.cs, LabelColours.cs)
-- `LabelLooks` keeps one `LabelLook` for each design, until New label or until the app closes. Null in a `WordLook` means: as in the design.
+- `LabelLooks` keeps one `LabelLook` for each design, until New label, until another label is opened or until the app closes. Null in a `WordLook` means: as in the design.
 - Below a width of 980 for the Edit step, the panel is below the fields. The limit grows with the text size of Windows.
 - Fonts: the ten in `LabelFont.Choices` that are installed with all four faces and whose licence bits (fsType) allow them in a PDF.
 - A chosen size counts before the sizes of the other texts: those shrink first, down to 62 %. If it still doesn't fit, the largest size in half points is used and the panel says so. "Automatic" is the size of the design.
@@ -145,6 +148,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Arrow keys, Home and End choose the first empty label. For screen readers, the preview is a slider "First empty label".
 - Moves: -10 to 10 mm. A wrong number in any box turns Print and Save as PDF off. Moving a part of a label off the paper is only a warning.
 - Outlines are 0.2 mm and dark grey, exactly on the edge of the label. Off at the start.
+- `LabelJob.HasColourAtSide`: a coloured part, a picture or a border is less than 6 mm from the left or right side of the paper, with the moves. Then one quiet line says that a thin white strip may show. White parts, words, barcodes and "Print outlines" don't count.
 - Test page: the middles of the outer marks are exactly 100 mm apart. The help text is on the page too. Not counted as a finished job.
 - `PdfFile` makes the PDF in memory, writes it beside the target as `<guid>.tmp` and then gives it its name. It looks first if the target is free. After Cancel or an error the empty file from the save window is removed.
 - Windows itself refuses a folder without rights in the save window. The app's own message comes for a file that can't be replaced.
@@ -153,10 +157,42 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 ### Picture (LabelImage.cs, PictureMark.cs)
 - PNG, JPG and BMP, by content and not by file name. At most 100 MB and 400 million dots. Files with a missing end are refused, because Windows would show half a picture.
 - It is turned as the phone says, made smaller to 2000 dots on the longer side, and written again as PNG or JPG in `LocalState\Pictures`. So no place or camera data stays in it.
-- The copy is deleted with Remove, Change and New label. After closing the app it is left, and the next start deletes it (`RemoveOld`). A copy that another window uses is locked.
+- The copy is deleted with Remove, Change and New label, unless it was in a saved label. After closing the app it is left, and the next start deletes the copies that no saved label has (`RemoveOld`). A copy that another window uses is locked.
+- `Keep` is called before a label is saved. It makes sure that the copy is there.
 - One picture for each design, in the white part of the label. If there is no room it gets smaller, at least 4 mm on the longer side where the label is large enough, and the panel says so.
 - Return address with logo: without a picture, the pale placeholder is in the preview only. Its room stays free in print, so that both are the same.
 - Drop: `EditView.DropAsync` has the whole code without the events of Windows. Test that, never with a real drag.
+
+### Saved labels (LabelFile.cs, LabelStore.cs)
+- One file for each label: `LocalState\Labels\<id>.json`. In it: the version (1), name, date of the last change, design, kind of barcode, the words and looks of all designs (only what was changed), the names of the pictures, the whole sheet in millimetres, and the number of labels (nothing for one full sheet). Not in it: the first empty label, the move and "Print outlines".
+- `LabelFile.Read` checks everything. A damaged file goes to `Labels\Damaged`. One with a higher version stays where it is. The page My labels says how many labels are not shown.
+- Written to `<id>.json.new` and flushed to the disk first, then renamed. If that fails, the old file is still whole and the user is told.
+- `LabelStore.PicturesInUse` gives null if one file can't be read or is in `Damaged`: then `RemoveOld` deletes no picture at all. Two labels can have the same picture.
+- A picture that is missing: the label opens without it, and a message says so. A font that is missing: the usual one.
+- Raise `LabelFile.NewestVersion` only if an older app could not read the file any more. New fields with a default value don't need it. Don't rename the values of the enums in the file: `DesignKind`, `LabelField`, `BarcodeKind`, `PaperSize`, `LabelShape`, `PicturePlace`, `PictureSize`, `TextSide`.
+
+### Unsaved work (MainPage)
+- A label that was never saved: something is typed or a look is changed. A saved one: `LabelFile.Content` is different from the content when it was opened or saved. So going back to the old words is no change, and neither are the used labels of a sheet.
+- `MayLeaveAsync` asks for New label, for opening another label and for closing the window (`AppWindow.Closing`). Opening the label that is in the steps already goes on with it.
+- Closing while another dialog is open cancels that one and then asks.
+- "Saved" is on the button Save label for 2.5 seconds.
+
+### My labels (MyLabelsView, LabelCard.cs)
+- The files are read each time the page opens. A card makes its picture when it first comes on the screen, with the picture of the user in at most 600 dots.
+- 100 labels (Release packaged copy): the list in 0.2 s, the pictures on the screen in 0.3 s, the longest wait while scrolling 0.06 s, about 250 MB.
+- Search: every word must be in the name or on the label. Only the words of its own design count.
+- Rename keeps the date, so the label keeps its place. A copy is new and comes first.
+- Tab goes once into the cards, the arrow keys go through their buttons.
+- `x:Bind` doesn't work for a menu in the resources of a page: it crashed. The More menu is an attached flyout.
+
+### Rating card (RatingCard, RatingPrompt.cs, RatingRules.cs, Feedback.cs, adapted from PDFMergeSplit)
+- `RatingRules`: the first time from 3 finished jobs on, then after 10 more jobs and 14 days, at most 3 times. "Rate this app", also in the menu and in Settings, and "Don't ask again" end it for good. "Send feedback", Esc and everything else count as "Maybe later".
+- `RatingPrompt`: 2 seconds after a print or PDF without any problem. Not if the user has done something in the Print step meanwhile, has left it, or if a dialog or menu is open: then the next finished job tries again. If another program is in front, also after Show in folder, it waits until the user is back, and then 2 seconds.
+- The number on the card is `FinishedJobs.Labels`: all labels printed or saved as PDF on this PC.
+- Windows sets the focus on the first button at different moments. `GettingFocus` changes it to "Maybe later".
+- The animation ends after one second. None if animations are off in Windows (`Animations`).
+- `RequestRateAndReviewAppAsync` is called only in a copy from the Store: in others it can end the app inside Windows. They get a message.
+- The email has only the name and version of the app, in its subject. Without an email app a dialog shows the address with Copy.
 
 ### Other languages (LabelFont.cs, LetterShapes.cs)
 - PDFsharp draws one letter after the other from one font. So only Latin, Greek and Cyrillic lines that the font has completely are real text. All other lines are shaped by Windows (Uniscribe) and drawn as outlines, the same ones in the preview, on the printed page and in the PDF. They are sharp at every size, but such a line can't be searched or copied in the PDF.
@@ -232,6 +268,8 @@ Paper size, 4 crosses near the page corners, the 100 mm line and all 4 edges of 
 | Printed with B, A4 / Letter | 0.041 / 0.041 mm |
 
 This is without a real printer. Paper feeding adds its own error.
+
+**On real paper** (December 2026, by the user): the test page of the A4 sheet of 8, printed at a print shop at 100 %. Real stickers have the same size as the printed boxes, and the barcodes were read from a photo. That printer left about 5 mm at the left and right side of the paper white, so the outer label edges were missing.
 
 M3A, the nine designs on the sheet of 21, with normal and with very long words (21 different labels, 115 texts and barcodes, edges of the ink at 600 dpi):
 
@@ -325,7 +363,7 @@ When the designs, `LabelLayout`, `LabelStack`, `LabelFont` or the page code chan
 - [ ] The preview, the printed page and the PDF of the sheet of 21 within 0.3 mm. All barcodes read back at 300 dpi.
 - [ ] Every design filled in: light, dark, 900 x 600 and large.
 - [ ] Barcode messages: too short, last digit added, correct, wrong last digit, letters, too long, does not fit.
-- [ ] Words stay after Back and after another design. New label asks, Cancel is the default.
+- [ ] Words stay after Back and after another design.
 - [ ] Design and Edit by keyboard only.
 - [ ] Every control of the Look panel; clicking words, the coloured part and the ring; the looks after Back and another design; original look and its undo.
 - [ ] Pictures: PNG, JPG, BMP, a phone picture, transparent parts, very large, damaged, wrong kind, two files. Drop with `DropAsync` only. No copy is left in `LocalState\Pictures` after Remove, New label and a restart.
@@ -342,6 +380,24 @@ When the Print step, `SheetPrinter`, `PdfFile` or the page code change:
 - [ ] A PDF that is open elsewhere, and one that must not be replaced: the old file stays and no .tmp is left.
 - [ ] Show in folder, and `FinishedJobs` in settings.json without the test pages.
 - [ ] Keyboard only: the preview with the arrows, page buttons, and where the focus is after printing and saving.
+- [ ] The line about the side of the paper: offer tag on A4 8 yes; plain address on A4 8 and offer tag on A4 21 no.
+- [ ] All four buttons at the bottom fit at 900 x 600, also with 2,000 labels.
+
+When saved labels, My labels or anything in `LabelFile` changes, in the Release packaged copy:
+- [ ] All ten designs, each with a changed look, one with a picture, one in Telugu, one on an own size that is deleted afterwards. After a restart each has the same page items and the same PDF (without its dates and ids), and nothing is unsaved.
+- [ ] A label file from the version before opens.
+- [ ] Save, open, change, save again, rename, copy, delete (Cancel first), search by name, words, barcode and in Telugu.
+- [ ] Two labels with one picture: change it in one, delete the other, restart.
+- [ ] Unsaved work: Save, Don't save, Cancel and Esc for New label, opening another label and closing; Save and then Cancel at the name; closing twice, and over another dialog.
+- [ ] Damaged files (cut off, empty, null, a list, wrong sheet, unknown design, no name, only zeros), a newer version, a missing and a damaged picture, a file that can't be written.
+- [ ] 100 labels: time to open, scrolling, search, small and large window.
+- [ ] Keyboard only.
+
+When the rating card changes, with a changed clock and without the real Store and email app:
+- [ ] Not after 1 and 2 jobs, 2 seconds after the third. Not after 9 more jobs, not before 14 days, not a fourth time.
+- [ ] All four buttons and Esc. "Maybe later" has the focus.
+- [ ] Not after Cancel, an error or a test page, over a dialog, in another step or in Settings, or while the user goes on. It waits while another window is in front.
+- [ ] With and without animation, light, dark, 900 x 600.
 
 To test from outside without code in the app: UI Automation in PowerShell. The x:Name of a control is its AutomationId, except for the boxes of My own size, which are found by their name ("Label width, in millimetres"). Take pictures with PrintWindow and flag 2.
 

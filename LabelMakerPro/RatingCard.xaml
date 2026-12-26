@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentDialog
+    x:Class="LabelMakerPro.RatingCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    Background="{ThemeResource PageBrush}"
+    BorderBrush="{ThemeResource LineBrush}"
+    BorderThickness="1"
+    CornerRadius="12"
+    Foreground="{ThemeResource TextBrush}"
+    IsTabStop="False">
+
+    <!--
+        WinUI's template without its title, its buttons and its own opening animation. ContentDialog looks for
+        these names and states, so keep them. The finished card is what is written here; the code animates to it.
+    -->
+    <ContentDialog.Template>
+        <ControlTemplate TargetType="ContentDialog">
+            <Border x:Name="Container">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup x:Name="DialogShowingStates">
+                        <VisualState x:Name="DialogHidden" />
+                        <VisualState x:Name="DialogShowing">
+                            <VisualState.Setters>
+                                <Setter Target="LayoutRoot.Visibility" Value="Visible" />
+                                <Setter Target="BackgroundElement.TabFocusNavigation" Value="Cycle" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="DialogShowingWithoutSmokeLayer">
+                            <VisualState.Setters>
+                                <Setter Target="LayoutRoot.Visibility" Value="Visible" />
+                                <Setter Target="LayoutRoot.Background" Value="{x:Null}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+                <Grid x:Name="LayoutRoot" Visibility="Collapsed">
+                    <Rectangle x:Name="SmokeLayerBackground" Fill="{ThemeResource ContentDialogSmokeFill}" />
+                    <Border
+                        x:Name="BackgroundElement"
+                        Width="400"
+                        Margin="12"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="{TemplateBinding Background}"
+                        BackgroundSizing="InnerBorderEdge"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="Rise" />
+                        </Border.RenderTransform>
+                        <Grid x:Name="DialogSpace" CornerRadius="11">
+                            <ScrollViewer
+                                x:Name="ContentScrollViewer"
+                                HorizontalScrollBarVisibility="Disabled"
+                                IsTabStop="False"
+                                VerticalScrollBarVisibility="Auto"
+                                ZoomMode="Disabled">
+                                <ContentPresenter x:Name="Content" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </ControlTemplate>
+    </ContentDialog.Template>
+
+    <ContentDialog.Resources>
+        <Style x:Key="StarStyle" TargetType="FontIcon">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="Foreground" Value="{ThemeResource RatingStarBrush}" />
+            <Setter Property="Glyph" Value="&#xE735;" />
+            <Setter Property="IsTextScaleFactorEnabled" Value="False" />
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        </Style>
+    </ContentDialog.Resources>
+
+    <StackPanel Padding="23,25,23,14">
+        <!-- A drawing: screen readers get its words from the name of the dialog. The tag swings around its hole. -->
+        <Grid
+            x:Name="TagDrawing"
+            Width="330"
+            Height="132"
+            AutomationProperties.AccessibilityView="Raw"
+            IsHitTestVisible="False"
+            RenderTransformOrigin="0.915,0.5">
+            <Grid.RenderTransform>
+                <RotateTransform />
+            </Grid.RenderTransform>
+            <Path
+                Data="M9.5,0.5 L271,0.5 A58.5,65.5 0 0 1 329.5,66 A58.5,65.5 0 0 1 271,131.5 L9.5,131.5 A9,9 0 0 1 0.5,122.5 L0.5,9.5 A9,9 0 0 1 9.5,0.5 Z"
+                Fill="{ThemeResource RatingTagBrush}"
+                Stroke="{ThemeResource RatingTagEdgeBrush}"
+                StrokeDashArray="4,2.5"
+                StrokeThickness="1" />
+            <!-- The hole. -->
+            <Ellipse
+                Width="15"
+                Height="15"
+                Margin="0,0,21,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Fill="{ThemeResource PageBrush}"
+                Stroke="{ThemeResource RatingTagEdgeBrush}"
+                StrokeThickness="1" />
+            <StackPanel Margin="25,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <TextBlock
+                    AutomationProperties.AccessibilityView="Raw"
+                    CharacterSpacing="90"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource RatingTagTextBrush}"
+                    IsTextScaleFactorEnabled="False"
+                    Text="{x:Bind local:Messages.ThankYou}" />
+                <!-- Only a very large number makes it smaller. -->
+                <Viewbox
+                    MaxWidth="250"
+                    HorizontalAlignment="Left"
+                    StretchDirection="DownOnly">
+                    <TextBlock
+                        x:Name="MadeText"
+                        AutomationProperties.AccessibilityView="Raw"
+                        FontSize="22"
+                        FontWeight="Bold"
+                        Foreground="{ThemeResource RatingTagTextBrush}"
+                        IsTextScaleFactorEnabled="False" />
+                </Viewbox>
+                <!-- They can't be clicked. -->
+                <Grid Margin="1,10,0,0" HorizontalAlignment="Left">
+                    <!-- The stars before they light up. Only during the animation. -->
+                    <StackPanel
+                        x:Name="UnlitStars"
+                        Opacity="0"
+                        Orientation="Horizontal"
+                        Spacing="9">
+                        <FontIcon Foreground="{ThemeResource RatingUnlitStarBrush}" Style="{StaticResource StarStyle}" />
+                        <FontIcon Foreground="{ThemeResource RatingUnlitStarBrush}" Style="{StaticResource StarStyle}" />
+                        <FontIcon Foreground="{ThemeResource RatingUnlitStarBrush}" Style="{StaticResource StarStyle}" />
+                        <FontIcon Foreground="{ThemeResource RatingUnlitStarBrush}" Style="{StaticResource StarStyle}" />
+                        <FontIcon Foreground="{ThemeResource RatingUnlitStarBrush}" Style="{StaticResource StarStyle}" />
+                    </StackPanel>
+                    <StackPanel x:Name="Stars" Orientation="Horizontal" Spacing="9">
+                        <FontIcon Style="{StaticResource StarStyle}" />
+                        <FontIcon Style="{StaticResource StarStyle}" />
+                        <FontIcon Style="{StaticResource StarStyle}" />
+                        <FontIcon Style="{StaticResource StarStyle}" />
+                        <FontIcon Style="{StaticResource StarStyle}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock
+            MaxWidth="230"
+            Margin="0,13,0,15"
+            HorizontalAlignment="Center"
+            FontSize="15"
+            HorizontalTextAlignment="Center"
+            Style="{StaticResource QuietTextStyle}"
+            Text="{x:Bind local:Messages.RatingText}" />
+        <Button
+            x:Name="RateButton"
+            MinHeight="44"
+            HorizontalAlignment="Stretch"
+            Click="OnRate"
+            Content="{x:Bind local:Messages.RateApp}"
+            Style="{StaticResource NextButtonStyle}" />
+        <Button
+            x:Name="FeedbackButton"
+            MinHeight="40"
+            Margin="0,12,0,8"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.Name="{x:Bind local:Messages.SendFeedback}"
+            Click="OnFeedback"
+            Style="{StaticResource PlainButtonStyle}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <FontIcon FontSize="17" Glyph="&#xED15;" />
+                <TextBlock Text="{x:Bind local:Messages.SendFeedback}" />
+            </StackPanel>
+        </Button>
+        <Grid Margin="-2,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button
+                x:Name="LaterButton"
+                Click="OnLater"
+                Content="{x:Bind local:Messages.MaybeLater}"
+                Style="{StaticResource LinkButtonStyle}" />
+            <Button
+                x:Name="NeverButton"
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                Click="OnNever"
+                Content="{x:Bind local:Messages.DontAskAgain}"
+                Style="{StaticResource LinkButtonStyle}" />
+        </Grid>
+    </StackPanel>
+</ContentDialog>

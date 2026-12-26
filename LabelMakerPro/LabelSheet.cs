@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace LabelMakerPro
 {
     /// <summary>A place on the page in millimetres, from the top left corner of the paper.</summary>
@@ -25,11 +27,12 @@ namespace LabelMakerPro
     public sealed record LabelSheet
     {
         // Not public: XAML would try to make one without its sizes.
+        [JsonConstructor]
         internal LabelSheet()
         {
         }
 
-        /// <summary>Never changes, because the settings file has it: "a4-21", "letter-30" or "own-" and a code.</summary>
+        /// <summary>Never changes, because the settings file and saved labels have it: "a4-21", "letter-30" or "own-" and a code.</summary>
         public required string Id { get; init; }
 
         public required PaperSize Paper { get; init; }

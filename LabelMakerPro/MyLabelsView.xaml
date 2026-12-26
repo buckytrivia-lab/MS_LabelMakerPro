@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.MyLabelsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    IsTabStop="False">
+
+    <UserControl.Resources>
+        <!-- Three of them are side by side on a card. -->
+        <Style x:Key="CardButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="4,4" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24,18,14,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,10,14" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource HeadingStyle}" Text="{x:Bind local:Messages.MyLabels}" />
+            <local:FindBox
+                x:Name="SearchBox"
+                Grid.Column="1"
+                Width="300"
+                Changed="OnSearch"
+                Hint="{x:Bind local:Messages.LabelSearchHint}"
+                Visibility="Collapsed" />
+        </Grid>
+
+        <!-- The room on the right is for the scroll bar, and that on the left and at the top for the focus frame. -->
+        <ScrollViewer
+            x:Name="Scroller"
+            Grid.Row="1"
+            Margin="-3,-3,0,-18"
+            Padding="3,3,14,18"
+            HorizontalScrollMode="Disabled"
+            IsTabStop="False"
+            VerticalScrollBarVisibility="Auto">
+            <ItemsRepeater
+                x:Name="Cards"
+                AutomationProperties.Name="{x:Bind local:Messages.MyLabels}"
+                XYFocusKeyboardNavigation="Enabled">
+                <!-- One menu for all cards. In the resources x:Bind would not work. -->
+                <FlyoutBase.AttachedFlyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem Click="OnRename" FontSize="15" Text="{x:Bind local:Messages.Rename}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8AC;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem Click="OnCopy" FontSize="15" Text="{x:Bind local:Messages.MakeCopy}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem Click="OnDelete" FontSize="15" Text="{x:Bind local:Messages.DeleteLabel}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE74D;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </FlyoutBase.AttachedFlyout>
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout
+                        x:Name="CardsLayout"
+                        ItemsStretch="Fill"
+                        MinColumnSpacing="10"
+                        MinRowSpacing="10" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="local:LabelCard">
+                        <Grid
+                            Background="{ThemeResource PageBrush}"
+                            BorderBrush="{ThemeResource LineBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="132" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <!-- A click on the picture opens the label too. For the keyboard there is the button. -->
+                            <Grid Background="{ThemeResource PreviewBrush}" Tag="{x:Bind}" Tapped="OnPictureTapped">
+                                <local:LabelPicture
+                                    Margin="12,10"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Label="{x:Bind Label, Mode=OneWay}" />
+                            </Grid>
+                            <StackPanel Grid.Row="1" Margin="12,8,12,12">
+                                <TextBlock
+                                    AutomationProperties.HeadingLevel="Level2"
+                                    FontSize="15"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextBrush}"
+                                    Text="{x:Bind Name, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap"
+                                    ToolTipService.ToolTip="{x:Bind Name, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind SheetText, Mode=OneWay}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind ChangedText, Mode=OneWay}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                <Grid Margin="0,9,0,0" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button
+                                        x:Name="OpenButton"
+                                        AutomationProperties.Name="{x:Bind OpenName, Mode=OneWay}"
+                                        Click="OnOpen"
+                                        Content="{x:Bind local:Messages.Open}"
+                                        Style="{StaticResource CardButtonStyle}"
+                                        Tag="{x:Bind}" />
+                                    <Button
+                                        x:Name="PrintButton"
+                                        Grid.Column="1"
+                                        AutomationProperties.Name="{x:Bind PrintName, Mode=OneWay}"
+                                        Click="OnPrint"
+                                        Content="{x:Bind local:Messages.Print}"
+                                        Style="{StaticResource CardButtonStyle}"
+                                        Tag="{x:Bind}" />
+                                    <Button
+                                        x:Name="MoreButton"
+                                        Grid.Column="2"
+                                        AutomationProperties.Name="{x:Bind MoreName, Mode=OneWay}"
+                                        Click="OnMore"
+                                        Style="{StaticResource CardButtonStyle}"
+                                        Tag="{x:Bind}">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Text="{x:Bind local:Messages.More}" />
+                                            <FontIcon FontSize="11" Glyph="&#xE70D;" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+
+        <TextBlock
+            x:Name="NothingText"
+            Grid.Row="1"
+            Margin="0,4,16,0"
+            FontSize="15"
+            Foreground="{ThemeResource TextBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+
+        <StackPanel
+            x:Name="EmptyPart"
+            Grid.Row="1"
+            MaxWidth="420"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Spacing="12"
+            Visibility="Collapsed">
+            <FontIcon
+                AutomationProperties.AccessibilityView="Raw"
+                FontSize="44"
+                Foreground="{ThemeResource QuietTextBrush}"
+                Glyph="&#xE8B7;" />
+            <TextBlock
+                FontSize="18"
+                HorizontalTextAlignment="Center"
+                Style="{StaticResource SubheadingStyle}"
+                Text="{x:Bind local:Messages.NoLabelsYet}" />
+            <TextBlock
+                HorizontalTextAlignment="Center"
+                Style="{StaticResource QuietTextStyle}"
+                Text="{x:Bind local:Messages.AboutNoLabels}" />
+            <Button
+                x:Name="MakeButton"
+                Margin="0,6,0,0"
+                HorizontalAlignment="Center"
+                Click="OnMake"
+                Content="{x:Bind local:Messages.MakeLabel}"
+                Style="{StaticResource NextButtonStyle}" />
+        </StackPanel>
+
+        <local:NoteBar
+            x:Name="Note"
+            Grid.Row="2"
+            Margin="0,12,10,0" />
+    </Grid>
+</UserControl>

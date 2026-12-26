@@ -33,9 +33,94 @@ namespace LabelMakerPro
         public static string StepHere(int number) => $"Step {number} of {Steps.Length}, {Steps[number - 1]}, you are here";
         public static string StepLater(int number) => $"Step {number}, {Steps[number - 1]}, comes later";
 
-        public const string StartNewTitle = "Start a new label?";
-        public const string StartNewText = "The words you typed and your changes will be lost.";
-        public const string StartNew = "Start a new label";
+        // ---- Saving a label ----
+
+        public const string SaveLabel = "Save label";
+        public const string LabelSaved = "Saved";
+        public const string SaveLabelTitle = "Save your label";
+        public const string LabelName = "Name of the label";
+        public const string Save = "Save";
+        public const string DontSave = "Don't save";
+        public const string SaveFirstTitle = "Save your label first?";
+        public const string LabelNotSaved = "Your label could not be saved";
+        public const string LabelNotSavedWhy = "Your label is still open. Check that your disk is not full, and try again.";
+
+        /// <param name="name">Null if the label was never saved.</param>
+        public static string SaveFirstText(string? name) => name is null
+            ? "If you don't save it, what you typed and changed will be lost."
+            : $"“{name}” has changes that are not saved. If you don't save them, they will be lost.";
+
+        // ---- My labels ----
+
+        public const string MyLabels = "My labels";
+        public const string LabelSearchHint = "Search by name or words";
+        public const string NoLabelsYet = "Your saved labels will be here";
+        public const string AboutNoLabels = "Make a label and click Save label. Then you can print it again at any time.";
+        public const string MakeLabel = "Make a label";
+        public const string Open = "Open";
+        public const string More = "More";
+        public const string Rename = "Rename";
+        public const string RenameTitle = "Rename this label";
+        public const string MakeCopy = "Make a copy";
+        public const string CopyMade = "The copy is first in the list";
+        public const string DeleteLabel = "Delete";
+        public const string DeleteLabelText = "The label will be gone. You can't undo this.";
+        public const string LabelDeleted = "The label is deleted";
+        public const string LabelNotDeleted = "The label could not be deleted";
+        public const string NotDoneWhy = "Please try again. If that doesn't help, close the app and open it again.";
+        public const string NotDone = "This could not be saved";
+        public const string LabelsMissing = "Some labels can't be shown";
+        public const string PictureMissing = "The picture is missing";
+        public const string PictureMissingText = "The picture of this label can't be found or opened. All other things are here. You can add the picture again.";
+
+        /// <summary>For screen readers: which label a button is for.</summary>
+        public static string ButtonFor(string button, string label) => $"{button}: {label}";
+
+        public static string SheetOfLabel(LabelSheet sheet) => $"{PerSheet(sheet.Count)}, {PaperName(sheet.Paper)}";
+
+        /// <param name="changed">In the user's own time.</param>
+        public static string ChangedOn(DateTime changed, DateTime today) =>
+            changed.Date == today.Date ? "Changed today"
+            : changed.Date == today.Date.AddDays(-1) ? "Changed yesterday"
+            : $"Changed {changed.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}";
+
+        public static string NoLabelFound(string search) => $"No label found for “{search}”.\n\nTry only one word from its name or from the label.";
+
+        /// <param name="number">1 for the first copy.</param>
+        public static string CopyName(string name, int number) => $"{name} (copy{(number == 1 ? "" : $" {number}")})";
+
+        public static string AboutLabelsMissing(int damaged, int newer, int locked)
+        {
+            List<string> parts = [];
+            if (damaged > 0)
+                parts.Add(damaged == 1 ? "The file of 1 label is damaged. It was put aside." : $"The files of {damaged} labels are damaged. They were put aside.");
+            if (newer > 0) parts.Add($"{Labels(newer)} {(newer == 1 ? "was" : "were")} saved with a newer version of this app. Please update the app.");
+            if (locked > 0) parts.Add($"{Labels(locked)} can't be read now. Please try again later.");
+            return string.Join(" ", parts);
+        }
+
+        // ---- Rating and feedback ----
+
+        public const string ThankYou = "THANK YOU";
+        public const string RatingText = "Your rating helps other shops and offices find this app.";
+        public const string RateApp = "Rate this app";
+        public const string SendFeedback = "Send feedback";
+        public const string MaybeLater = "Maybe later";
+        public const string DontAskAgain = "Don't ask again";
+        public const string RateAndFeedback = "Rate and feedback";
+        public const string FeedbackAddress = "latheefshaik@hotmail.com";
+        public const string RateOnlyFromStore = "Rating works after you install the app from the Microsoft Store.";
+        public const string StoreFailed = "The Microsoft Store could not be opened. Please try again later.";
+        public const string NoEmailApp = "No email app was found on this PC. You can write to this address:";
+        public const string Copy = "Copy";
+        public const string Copied = "Copied";
+
+        public static string LabelsMade(int count) => $"{Labels(count)} made";
+
+        /// <summary>What a screen reader says for the card.</summary>
+        public static string RatingTitle(int count) => $"Thank you. {LabelsMade(count)}. {RatingText}";
+
+        public static string NameAndVersion(string version) => $"{AppName} {version}";
 
         // ---- The Design step ----
 
@@ -271,6 +356,9 @@ namespace LabelMakerPro
         public const string YourSizes = "Your own sizes";
         public const string YourSize = "Your size";
 
+        /// <summary>A size that only the open label has.</summary>
+        public const string SizeOfLabel = "From this label";
+
         public static string PaperName(PaperSize paper) => paper == PaperSize.A4 ? A4 : Letter;
 
         public static string NothingFound(string search, PaperSize paper) =>
@@ -335,7 +423,7 @@ namespace LabelMakerPro
         public static string BoxName(string header, bool inches) => $"{header}, in {(inches ? "inches" : "millimetres")}";
 
         public static string DeleteTitle(string name) => $"Delete “{name}”?";
-        public const string DeleteText = "The size will be gone from your list. You can't undo this.";
+        public const string DeleteText = "The size will be gone from your list. You can't undo this. Saved labels keep their size.";
 
         public static string TypeCount(int most) => $"Type a whole number from 1 to {WholeNumber(most)}.";
         public static string TypeSize(bool inches) => $"Type a number, such as {(inches ? "2.5 or 2 1/2" : "38.1")}.";
@@ -390,7 +478,11 @@ namespace LabelMakerPro
         public static string StartsAt(int label) => $"Printing starts at label {label}";
 
         public static string LabelsOnSheets(int labels, int sheets) =>
-            $"{WholeNumber(labels)} {(labels == 1 ? "label" : "labels")} on {WholeNumber(sheets)} {(sheets == 1 ? "sheet" : "sheets")}";
+            $"{Labels(labels)} on {WholeNumber(sheets)} {(sheets == 1 ? "sheet" : "sheets")}";
+
+        private static string Labels(int count) => $"{WholeNumber(count)} {(count == 1 ? "label" : "labels")}";
+
+        public const string SideStaysWhite = "Many printers leave the outer 5 mm of the paper white. A thin white strip may show at the side.";
 
         /// <summary>The paper as the print window calls it.</summary>
         public static string PrinterPaper(PaperSize paper) => paper == PaperSize.A4 ? "A4" : "Letter";

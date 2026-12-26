@@ -36,6 +36,12 @@ namespace LabelMakerPro
 
         /// <summary>See <see cref="LabelMakerPro.FinishedJobs"/>.</summary>
         public int FinishedJobs { get; set; }
+
+        /// <summary>All labels of the finished jobs.</summary>
+        public int LabelsMade { get; set; }
+
+        /// <summary>Null until the rating card was shown. Use <see cref="RatingRules"/>.</summary>
+        public RatingData? Rating { get; set; }
     }
 
     /// <summary>

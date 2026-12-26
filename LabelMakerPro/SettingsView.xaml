@@ -23,6 +23,22 @@
                 <RadioButton x:Name="InchesButton" Checked="OnUnits" Content="{x:Bind local:Messages.Inches}" FontSize="15" GroupName="Units" />
             </StackPanel>
 
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.RateAndFeedback}" />
+                <local:LinesPanel Spacing="10">
+                    <Button
+                        x:Name="RateButton"
+                        Click="OnRate"
+                        Content="{x:Bind local:Messages.RateApp}"
+                        Style="{StaticResource PlainButtonStyle}" />
+                    <Button
+                        x:Name="FeedbackButton"
+                        Click="OnFeedback"
+                        Content="{x:Bind local:Messages.SendFeedback}"
+                        Style="{StaticResource PlainButtonStyle}" />
+                </local:LinesPanel>
+            </StackPanel>
+
             <StackPanel Spacing="4">
                 <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.About}" />
                 <TextBlock FontSize="15" Text="{x:Bind local:Messages.AppName}" />

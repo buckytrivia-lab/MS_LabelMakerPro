@@ -54,7 +54,7 @@ namespace LabelMakerPro
         public LabelLook ToOriginal() => Original with { Picture = Picture, Place = Place, PictureSize = PictureSize };
     }
 
-    /// <summary>The looks of all designs. They live until the user starts a new label or closes the app.</summary>
+    /// <summary>The looks of all designs. They live until the user starts a new label, opens a saved one or closes the app.</summary>
     public sealed class LabelLooks
     {
         private readonly Dictionary<DesignKind, LabelLook> _looks = [];
@@ -67,6 +67,9 @@ namespace LabelMakerPro
 
         /// <summary>Something would be lost.</summary>
         public bool IsAnythingChanged => _looks.Values.Any(look => !look.IsOriginal || look.Picture is not null);
+
+        /// <summary>The pictures of all designs.</summary>
+        public IEnumerable<LabelImage> Pictures => _looks.Values.Select(look => look.Picture).OfType<LabelImage>();
 
         public void Clear()
         {

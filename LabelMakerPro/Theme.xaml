@@ -107,6 +107,12 @@
             <!-- The app mark -->
             <SolidColorBrush x:Key="MarkBrush" Color="#0B5CBE" />
             <SolidColorBrush x:Key="OnMarkBrush" Color="#FFFFFF" />
+            <!-- The tag on the rating card. Like a real one, it is the same in light and dark. -->
+            <SolidColorBrush x:Key="RatingTagBrush" Color="#FFF3D6" />
+            <SolidColorBrush x:Key="RatingTagEdgeBrush" Color="#D9A62B" />
+            <SolidColorBrush x:Key="RatingTagTextBrush" Color="#3A2A05" />
+            <SolidColorBrush x:Key="RatingStarBrush" Color="#D18F00" />
+            <SolidColorBrush x:Key="RatingUnlitStarBrush" Color="#EBD9A8" />
 
             <!-- WinUI's own controls -->
             <StaticResource x:Key="TextFillColorPrimaryBrush" ResourceKey="TextBrush" />
@@ -218,6 +224,12 @@
             <!-- The app mark -->
             <SolidColorBrush x:Key="MarkBrush" Color="#0B5CBE" />
             <SolidColorBrush x:Key="OnMarkBrush" Color="#FFFFFF" />
+            <!-- The tag on the rating card. Like a real one, it is the same in light and dark. -->
+            <SolidColorBrush x:Key="RatingTagBrush" Color="#FFF3D6" />
+            <SolidColorBrush x:Key="RatingTagEdgeBrush" Color="#D9A62B" />
+            <SolidColorBrush x:Key="RatingTagTextBrush" Color="#3A2A05" />
+            <SolidColorBrush x:Key="RatingStarBrush" Color="#D18F00" />
+            <SolidColorBrush x:Key="RatingUnlitStarBrush" Color="#EBD9A8" />
 
             <!-- WinUI's own controls -->
             <StaticResource x:Key="TextFillColorPrimaryBrush" ResourceKey="TextBrush" />
@@ -330,6 +342,12 @@
             <!-- The app mark -->
             <SolidColorBrush x:Key="MarkBrush" Color="#0B5CBE" />
             <SolidColorBrush x:Key="OnMarkBrush" Color="#FFFFFF" />
+            <!-- The tag on the rating card. -->
+            <SolidColorBrush x:Key="RatingTagBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="RatingTagEdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="RatingTagTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="RatingStarBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="RatingUnlitStarBrush" Color="{ThemeResource SystemColorWindowColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

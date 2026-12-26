@@ -40,9 +40,12 @@ namespace LabelMakerPro
         public LabelDesign Design => _chosen.Design;
 
         /// <summary>As at the start of the app.</summary>
-        public void Reset()
+        public void Reset() => Choose(_all[0].Design.Kind);
+
+        /// <summary>For a saved label.</summary>
+        public void Choose(DesignKind kind)
         {
-            _chosen = _all[0];
+            _chosen = _all.First(card => card.Design.Kind == kind);
             ShowAll();
             ShowCards(DesignGroup.All);
             Changed?.Invoke(this, EventArgs.Empty);

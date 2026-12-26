@@ -20,6 +20,8 @@ namespace LabelMakerPro
         private bool _hasDraft;
         private bool _isFilling;
         private bool _isRoundFirst;
+        // The sheet of a saved label that is not in the lists any more, or has other measurements there.
+        private LabelSheet? _extra;
 
         public SheetView()
         {
@@ -70,6 +72,29 @@ namespace LabelMakerPro
             if (!_isFormOpen) ShowCards();
         }
 
+        /// <summary>For a saved label: chooses its sheet, with the measurements that the label has.</summary>
+        public void Use(LabelSheet sheet)
+        {
+            _extra = SheetLists.Of(sheet.Paper).Concat(OwnSheets).Contains(sheet) ? null : sheet;
+            _chosen = sheet;
+            // Boxes that are open keep what is typed in them.
+            HideForm();
+            SearchBox.Text = "";
+            var tab = TabOf(sheet.Paper);
+            if (_tab == tab) ShowCards();
+            else (tab == SheetTab.A4 ? A4Tab : LetterTab).IsChecked = true;
+        }
+
+        /// <summary>For a new label: only the sheets of the lists.</summary>
+        public void Reset()
+        {
+            if (_extra is null) return;
+            _extra = null;
+            if (!_isFormOpen) ShowCards();
+            // The boxes are open, but this must be a sheet of the lists too.
+            else if (_chosen.OwnName is not null && !OwnSheets.Contains(_chosen)) _chosen = SheetLists.Of(_chosen.Paper)[0];
+        }
+
         /// <summary>Call it when the user goes on. Saves the size that is still in the boxes, so that it can't get lost.</summary>
         public Task FinishAsync() => _isFormOpen ? SaveFormAsync() : Task.CompletedTask;
 
@@ -101,6 +126,7 @@ namespace LabelMakerPro
                 SheetTab.Letter => [.. own.Where(sheet => sheet.Paper == PaperSize.Letter), .. SheetLists.Letter],
                 _ => [.. own],
             };
+            if (_extra is not null && _tab == TabOf(_extra.Paper)) all.Insert(0, _extra);
 
             // Keeps the order inside both groups.
             if (_isRoundFirst) all = [.. all.OrderBy(sheet => sheet.Shape != LabelShape.Round)];
@@ -112,12 +138,15 @@ namespace LabelMakerPro
             }
 
             // Always one of this list, but not another one only because the search doesn't find it.
-            if (all.FirstOrDefault(sheet => sheet.Id == _chosen.Id) is { } same) _chosen = same;
-            else _chosen = all.FirstOrDefault(sheet => sheet.Id == _last.GetValueOrDefault(_tab)?.Id) ?? all[0];
+            if (!all.Contains(_chosen))
+            {
+                _chosen = all.FirstOrDefault(sheet => sheet.Id == _chosen.Id)
+                    ?? all.FirstOrDefault(sheet => sheet.Id == _last.GetValueOrDefault(_tab)?.Id) ?? all[0];
+            }
 
             var found = SheetSearch.Find(all, SearchBox.Text);
-            var cards = found.Select(sheet => new SheetCard(sheet)).ToList();
-            var card = cards.Find(card => card.Sheet.Id == _chosen.Id);
+            var cards = found.Select(sheet => new SheetCard(sheet, isFromLabel: sheet == _extra)).ToList();
+            var card = cards.Find(card => card.Sheet == _chosen);
             _isFilling = true;
             Cards.ItemsSource = cards;
             Cards.SelectedItem = card;
@@ -155,25 +184,16 @@ namespace LabelMakerPro
 
         private void Remember()
         {
+            // It is not in the lists for the next label.
+            if (_chosen == _extra) return;
             _last[_tab] = _chosen;
             if (AppSettings.Values.Sheet != _chosen.Id) AppSettings.Change(data => data.Sheet = _chosen.Id);
         }
 
-        private void OnSearch(object sender, TextChangedEventArgs e)
+        private void OnSearch(object? sender, EventArgs e)
         {
-            var isEmpty = SearchBox.Text.Length == 0;
-            SearchIcon.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
-            ClearButton.Visibility = isEmpty ? Visibility.Collapsed : Visibility.Visible;
             if (_tab != SheetTab.Own) ShowCards();
         }
-
-        private void OnClearSearch(object sender, RoutedEventArgs e)
-        {
-            SearchBox.Text = "";
-            SearchBox.Focus(FocusState.Programmatic);
-        }
-
-        private void OnSearchFocus(object sender, RoutedEventArgs e) => ResetBox.HideOwnX(SearchBox);
 
         // ---- The preview ----
 
@@ -215,7 +235,7 @@ namespace LabelMakerPro
         {
             _isFormOpen = true;
             Form.Visibility = Visibility.Visible;
-            Cards.Visibility = NothingText.Visibility = SearchPart.Visibility = OwnButtons.Visibility = Visibility.Collapsed;
+            Cards.Visibility = NothingText.Visibility = SearchBox.Visibility = OwnButtons.Visibility = Visibility.Collapsed;
             ShowChoice();
         }
 
@@ -225,7 +245,7 @@ namespace LabelMakerPro
             Form.Visibility = Visibility.Collapsed;
             var isOwn = _tab == SheetTab.Own;
             OwnButtons.Visibility = isOwn ? Visibility.Visible : Visibility.Collapsed;
-            SearchPart.Visibility = isOwn ? Visibility.Collapsed : Visibility.Visible;
+            SearchBox.Visibility = isOwn ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void CloseForm()
@@ -270,11 +290,8 @@ namespace LabelMakerPro
             if (FindOwn(_chosen.Id) is not { } size
                 || !await Dialogs.AskAsync(Messages.DeleteTitle(size.Name), Messages.DeleteText, Messages.DeleteSize)) return;
 
-            AppSettings.Change(data =>
-            {
-                data.OwnSizes.RemoveAll(old => old.Id == size.Id);
-                data.Moves?.Remove(size.Id);
-            });
+            // The move for the printer stays: a saved label can still have this size.
+            AppSettings.Change(data => data.OwnSizes.RemoveAll(old => old.Id == size.Id));
             _last.Remove(SheetTab.Own);
             if (AppSettings.Values.OwnSizes.Count > 0)
             {
@@ -310,8 +327,8 @@ namespace LabelMakerPro
             var isNarrow = width * 0.7 < 620 * TextScale.Factor;
             SearchColumn.Width = isNarrow ? new(0) : new(0.82, GridUnitType.Star);
             (Tools.ColumnSpacing, Tools.RowSpacing) = isNarrow ? (0, 10) : (10, 0);
-            Grid.SetColumn(SearchPart, isNarrow ? 0 : 1);
-            Grid.SetRow(SearchPart, isNarrow ? 1 : 0);
+            Grid.SetColumn(SearchBox, isNarrow ? 0 : 1);
+            Grid.SetRow(SearchBox, isNarrow ? 1 : 0);
         }
 
         private void OnCardsSizeChanged(object sender, SizeChangedEventArgs e)
