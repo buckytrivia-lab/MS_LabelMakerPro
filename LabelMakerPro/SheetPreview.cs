@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.System;
+using DispatcherQueuePriority = Microsoft.UI.Dispatching.DispatcherQueuePriority;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace LabelMakerPro
@@ -16,12 +17,19 @@ namespace LabelMakerPro
     /// label here, with the mouse or the arrow keys. The edges of the labels, the pattern and the word on the used ones and
     /// the frame are only here: they are not in the page that is printed.
     /// </summary>
+    /// <remarks>
+    /// A sheet with very many labels is drawn in parts, so that the window can be used meanwhile. The next change drops
+    /// what is not drawn yet.
+    /// </remarks>
     public sealed partial class SheetPreview : UserControl
     {
+        // How many labels are drawn at once. More than on every sheet of SheetLists.
+        private const int LabelsInPart = 100;
+
         private readonly Border _shadow = new();
         private readonly Border _paper = new() { BorderThickness = new(1) };
         private readonly Canvas _used = new();
-        private readonly Path _edges = new() { StrokeThickness = 1 };
+        private readonly Canvas _edges = new();
         private readonly Path _frame = new() { StrokeThickness = 3 };
         private readonly Canvas _print = new();
         private readonly Canvas _words = new();
@@ -30,6 +38,8 @@ namespace LabelMakerPro
         private int _page = 1;
         private double _scale;
         private Point _corner;
+        // Changes with each new picture.
+        private int _turn;
         // The label under the mouse. 0 for none.
         private int _pointed;
 
@@ -43,7 +53,6 @@ namespace LabelMakerPro
             _shadow.Background = (Brush)colours["PaperShadowBrush"];
             _paper.Background = (Brush)colours["PaperBrush"];
             _paper.BorderBrush = (Brush)colours["PaperEdgeBrush"];
-            _edges.Stroke = (Brush)colours["LabelEdgeBrush"];
             _frame.Stroke = (Brush)colours["FrameBrush"];
             foreach (var layer in new UIElement[] { _shadow, _paper, _used, _print, _edges, _words, _frame }) _canvas.Children.Add(layer);
             Content = _canvas;
@@ -77,7 +86,8 @@ namespace LabelMakerPro
 
         private void Draw()
         {
-            foreach (var layer in new[] { _used, _print, _words }) layer.Children.Clear();
+            _turn++;
+            foreach (var layer in new[] { _used, _print, _edges, _words }) layer.Children.Clear();
             _canvas.Visibility = Visibility.Collapsed;
             _scale = 0;
             if (_job is not { } job || ActualWidth < 10 || ActualHeight < 10) return;
@@ -96,22 +106,34 @@ namespace LabelMakerPro
 
             // The page as it is printed. What is moved off the paper is not on it.
             var zoom = _scale / XamlPage.Units(1);
-            var print = XamlPage.Make(job.GetPage(_page), hasPaper: false, zoom);
+            var page = job.GetPage(_page);
+            var print = XamlPage.Make(page with { Items = [] }, hasPaper: false, zoom);
             print.Clip = new() { Rect = new(0, 0, print.Width, print.Height) };
             print.RenderTransform = new ScaleTransform { ScaleX = zoom, ScaleY = zoom };
             _print.Children.Add(print);
 
-            var used = CanChoose ? job.First - 1 : 0;
+            DrawFrame();
+            var parts = (sheet.Count + LabelsInPart - 1) / LabelsInPart;
+            DrawPart(0, parts, print, page.Items.Chunk(Math.Max(1, (page.Items.Count + parts - 1) / parts)).ToList(), zoom, _turn);
+        }
+
+        private void DrawPart(int part, int parts, Canvas print, List<PageItem[]> items, double zoom, int turn)
+        {
+            if (turn != _turn) return;
+
+            if (part < items.Count) XamlPage.Add(print, items[part], zoom);
+            var used = CanChoose ? _job!.First - 1 : 0;
             var edges = new GeometryGroup();
-            for (var number = 1; number <= sheet.Count; number++)
+            for (var number = part * LabelsInPart + 1; number <= Math.Min(_job!.Sheet.Count, (part + 1) * LabelsInPart); number++)
             {
                 edges.Children.Add(Shape(number));
                 if (number > used) continue;
                 AddStripes(number);
                 AddUsedWord(number);
             }
-            _edges.Data = edges;
-            DrawFrame();
+            _edges.Children.Add(new Path { Data = edges, Stroke = (Brush)Application.Current.Resources["LabelEdgeBrush"], StrokeThickness = 1 });
+            // After the keys and clicks of the user.
+            if (part + 1 < parts) DispatcherQueue.RunLater(() => DrawPart(part + 1, parts, print, items, zoom, turn), DispatcherQueuePriority.Low);
         }
 
         private static void Place(UIElement part, double left, double top)
@@ -242,6 +264,8 @@ namespace LabelMakerPro
             protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Slider;
             protected override string GetClassNameCore() => nameof(SheetPreview);
             protected override string GetNameCore() => Messages.FirstEmptyLabel;
+            // Not every word and digit of every label.
+            protected override IList<AutomationPeer> GetChildrenCore() => [];
             protected override object GetPatternCore(PatternInterface pattern) =>
                 pattern == PatternInterface.RangeValue ? this : base.GetPatternCore(pattern);
         }

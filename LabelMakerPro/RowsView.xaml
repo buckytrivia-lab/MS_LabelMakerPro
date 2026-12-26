@@ -70,7 +70,7 @@
                             Margin="3,0,0,0"
                             AutomationProperties.AccessibilityView="Raw"
                             FontSize="19"
-                            Foreground="{ThemeResource SoftAccentTextBrush}"
+                            Foreground="{ThemeResource AccentTextBrush}"
                             Glyph="&#xE7C3;" />
                         <TextBlock
                             x:Name="FileText"
@@ -113,8 +113,9 @@
                         <CheckBox
                             x:Name="AllBox"
                             MinWidth="0"
-                            MinHeight="36"
+                            MinHeight="32"
                             Margin="12,0,8,0"
+                            Padding="8,0,0,1"
                             Click="OnTickAll"
                             Content="{x:Bind local:Messages.TickAll}"
                             FontSize="15"
@@ -125,6 +126,7 @@
                                 MinWidth="0"
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="{x:Bind local:Messages.FirstRowIsHeadings}"
+                                FocusVisualMargin="-7,-3,3,-3"
                                 OffContent=""
                                 OnContent=""
                                 Toggled="OnHeadings" />
@@ -218,7 +220,7 @@
                         <FontIcon
                             AutomationProperties.AccessibilityView="Raw"
                             FontSize="44"
-                            Foreground="{ThemeResource SoftAccentTextBrush}"
+                            Foreground="{ThemeResource AccentTextBrush}"
                             Glyph="&#xE80A;" />
                         <TextBlock
                             HorizontalTextAlignment="Center"

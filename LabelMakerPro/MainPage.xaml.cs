@@ -3,6 +3,8 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using VirtualKey = Windows.System.VirtualKey;
 
 namespace LabelMakerPro
 {
@@ -264,6 +266,16 @@ namespace LabelMakerPro
 
         // From the settings, and from My labels to a label with unsaved work, only back to where the user was. Otherwise it
         // starts a new label.
+        // By itself, a RadioButton only takes the space bar.
+        private void OnMenuKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key != VirtualKey.Enter || e.OriginalSource is not RadioButton item) return;
+
+            e.Handled = true;
+            item.IsChecked = true;
+            if (item == NewLabelItem) OnNewLabel(item, new());
+        }
+
         private async void OnNewLabel(object sender, RoutedEventArgs e)
         {
             var isBack = _before == SettingsPart || _before == MyLabelsPart && IsUnsaved;

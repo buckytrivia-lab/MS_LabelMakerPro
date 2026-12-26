@@ -1,8 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
@@ -34,7 +32,6 @@ namespace LabelMakerPro
         private LabelWords _words = new();
         private LabelLooks _looks = new();
         private LabelSheet _sheet = SheetLists.A4[0];
-        private LabelSource _source = new();
         private ListPlan? _plan;
 
         // The list that this page listens to.
@@ -77,7 +74,7 @@ namespace LabelMakerPro
         /// <summary>Call it when the user comes to this step, and when there is another list.</summary>
         public void Start(LabelDesign design, LabelWords words, LabelLooks looks, LabelSheet sheet, LabelSource source)
         {
-            (_design, _words, _looks, _sheet, _source) = (design, words, looks, sheet, source);
+            (_design, _words, _looks, _sheet) = (design, words, looks, sheet);
             Source.Show(true);
             Use(source.List);
             if (_list is not null) ShowList();
@@ -130,7 +127,7 @@ namespace LabelMakerPro
             if (list is not null) list.Checked += OnChecked;
             (_showsProblems, _shown) = (false, null);
             // Before the new columns: the rows on the screen have the cells of the list before.
-            foreach (var view in _views) view.Clear();
+            ForgetRows();
             _isFilling = true;
             Table.ItemsSource = null;
             _isFilling = false;
@@ -197,10 +194,18 @@ namespace LabelMakerPro
             var rows = _showsProblems ? _list!.Rows.Where(row => row.Check.Problem != RowProblem.None).ToList() : _list!.Rows;
             if (Table.ItemsSource is IReadOnlyList<ListRow> now && now.SequenceEqual(rows)) return;
             var chosen = Table.SelectedItem;
+            ForgetRows();
             _isFilling = true;
             Table.ItemsSource = rows;
             Table.SelectedItem = rows.Contains(chosen) ? chosen : null;
             _isFilling = false;
+        }
+
+        // The table makes new ones for other rows. Kept here, the old ones would stay in the memory until the app is closed.
+        private void ForgetRows()
+        {
+            foreach (var view in _views) view.Clear();
+            _views.Clear();
         }
 
         /// <summary>Everything that depends on the ticks and the problems.</summary>
@@ -283,9 +288,11 @@ namespace LabelMakerPro
                 var box = new ComboBox
                 {
                     Style = (Style)Application.Current.Resources["ListStyle"],
+                    ItemTemplate = (DataTemplate)Application.Current.Resources["TrimmedTemplate"],
                     ItemsSource = choices.Select(choice => choice.Name).ToList(),
                     SelectedIndex = Math.Max(0, choices.FindIndex(choice => choice.Source == source)),
                     Tag = slot,
+                    Padding = new(10, 5, 0, 7),
                 };
                 AutomationProperties.SetName(box, Messages.ColumnFor(NameOf(slot)));
                 box.SelectionChanged += (_, _) =>
@@ -318,10 +325,10 @@ namespace LabelMakerPro
         // How much room a place needs: the first is the smallest, the second its part of the room that is left.
         private static (double Smallest, double Part) RoomFor(ListSlot slot) => slot.Field switch
         {
-            LabelField.Price or LabelField.OldPrice => (108, 1.3),
-            LabelField.ProductName or LabelField.JarName or LabelField.BadgeName or LabelField.FileTitle or LabelField.BlankText or LabelField.QrText => (164, 2.4),
-            LabelField.Barcode => (148, 2),
-            _ => (144, 1.6),
+            LabelField.Price or LabelField.OldPrice => (128, 1.3),
+            LabelField.ProductName or LabelField.JarName or LabelField.BadgeName or LabelField.FileTitle or LabelField.BlankText or LabelField.QrText => (156, 2.4),
+            LabelField.Barcode => (140, 2),
+            _ => (128, 1.6),
         };
 
         private void PlaceColumns()
@@ -378,10 +385,14 @@ namespace LabelMakerPro
             if (!_views.Contains(view))
             {
                 _views.Add(view);
-                view.TickAsked += (_, row) => Tick(row);
+                // The table can use one again that was forgotten. Two answers to one click would undo each other.
+                view.TickAsked -= OnTickAsked;
+                view.TickAsked += OnTickAsked;
             }
             view.Show((ListRow)args.Item, _columns, args.ItemContainer);
         }
+
+        private void OnTickAsked(object? sender, ListRow row) => Tick(row);
 
         private void Tick(ListRow row)
         {

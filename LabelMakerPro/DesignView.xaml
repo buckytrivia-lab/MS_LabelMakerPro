@@ -43,7 +43,8 @@
             </GridView.ItemContainerTransitions>
             <GridView.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <ItemsWrapGrid Orientation="Horizontal" />
+                    <!-- A little wider than the room: at 125 and 150 % it rounds, and the last card would go to the next line. -->
+                    <ItemsWrapGrid Margin="0,0,-6,0" Orientation="Horizontal" />
                 </ItemsPanelTemplate>
             </GridView.ItemsPanel>
             <GridView.ItemTemplate>

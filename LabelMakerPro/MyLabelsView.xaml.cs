@@ -24,6 +24,7 @@ namespace LabelMakerPro
         {
             InitializeComponent();
             CardsLayout.MinItemWidth = CardWidth * TextScale.Factor;
+            SearchBox.Width = 300 * Math.Sqrt(TextScale.Factor);
             Cards.ItemsSource = _shown;
         }
 

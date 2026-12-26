@@ -30,7 +30,6 @@
             <local:FindBox
                 x:Name="SearchBox"
                 Grid.Column="1"
-                Width="300"
                 Changed="OnSearch"
                 Hint="{x:Bind local:Messages.LabelSearchHint}"
                 Visibility="Collapsed" />
@@ -48,6 +47,7 @@
             <ItemsRepeater
                 x:Name="Cards"
                 AutomationProperties.Name="{x:Bind local:Messages.MyLabels}"
+                TabFocusNavigation="Local"
                 XYFocusKeyboardNavigation="Enabled">
                 <!-- One menu for all cards. In the resources x:Bind would not work. -->
                 <FlyoutBase.AttachedFlyout>

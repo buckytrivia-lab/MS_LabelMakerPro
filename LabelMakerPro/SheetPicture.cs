@@ -16,6 +16,9 @@ namespace LabelMakerPro
             nameof(Sheet), typeof(LabelSheet), typeof(SheetPicture),
             new PropertyMetadata(null, (sender, _) => ((SheetPicture)sender).Draw()));
 
+        // More than on every sheet of SheetLists.
+        private const int ManyLabels = 100;
+
         private readonly Border _shadow = new();
         private readonly Border _paper = new() { BorderThickness = new(1) };
         private readonly Path _labels = new() { StrokeThickness = 1 };
@@ -110,8 +113,8 @@ namespace LabelMakerPro
                 {
                     Center = new(box.X + box.Width / 2, box.Y + box.Height / 2), RadiusX = box.Width / 2, RadiusY = box.Height / 2,
                 };
-            // Smaller corners can't be seen, and the cards have many labels.
-            if (radius < 1) return new RectangleGeometry { Rect = box };
+            // Smaller corners can't be seen, and the cards have many labels. With very many, every corner takes time.
+            if (radius < (sheet.Count > ManyLabels ? 3 : 1)) return new RectangleGeometry { Rect = box };
 
             radius = Math.Min(radius, Math.Min(box.Width, box.Height) / 2);
             var figure = new PathFigure { StartPoint = new(box.Left + radius, box.Top), IsClosed = true };

@@ -524,7 +524,7 @@ namespace LabelMakerPro
             $"No {PaperName(paper)} sheet found for “{search}”.\n\n"
             + "Try only the number of labels, such as 21, or only the width. If your sheet is not here, choose My own size.";
 
-        public static string PerSheet(int count) => $"{count} per sheet";
+        public static string PerSheet(int count) => $"{WholeNumber(count)} per sheet";
 
         /// <summary>The size of the labels: "63.5 × 38.1 mm", "2 5/8 × 1 in" or "Round, 40 mm".</summary>
         public static string LabelSize(LabelSheet sheet, bool inches)
@@ -541,7 +541,7 @@ namespace LabelMakerPro
             LabelSize(sheet, sheet.OwnName is null ? sheet.Paper == PaperSize.Letter : Units.AreInches);
 
         public static string LabelsOnPaper(LabelSheet sheet) =>
-            $"{sheet.Count} {(sheet.Count == 1 ? "label" : "labels")} on {PaperName(sheet.Paper)}";
+            $"{Labels(sheet.Count)} on {PaperName(sheet.Paper)}";
 
         public static string AcrossAndDown(LabelSheet sheet) => $"{sheet.Columns} across, {sheet.Rows} down";
 
@@ -698,7 +698,7 @@ namespace LabelMakerPro
 
         /// <summary>Some printers ask for a percentage under Custom, others for a width and a height.</summary>
         public static string OnlyCustom(PaperSize paper) =>
-            $"Only Custom? Type 100%, or the full paper size: {(paper == PaperSize.A4 ? "210 x 297 mm" : "8.5 x 11 in")}.";
+            $"Only Custom? Type 100%, or the full paper size: {(paper == PaperSize.A4 ? "210 × 297 mm" : "8.5 × 11 in")}.";
 
         public const string DontFit = "Don't choose Fit to page or Fit to width. They make the labels smaller.";
         public const string ActualSize = "Actual size";
@@ -713,7 +713,7 @@ namespace LabelMakerPro
         public const string LineTitle = "How long is the line on your test page?";
         public const string LineLength = "Length in mm";
         public const string AboutLine =
-            "First try Actual size or 100% in your printer settings. Use this only if your printer does not have it.";
+            "First try Actual size or 100% in your printer settings. Use this only if your printer doesn't have it.";
         public const string CorrectSize = "Correct the size";
         public const string TurnOff = "Turn off";
         public const string TurnOnAgain = "Turn on again";

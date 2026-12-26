@@ -26,14 +26,22 @@ namespace LabelMakerPro
             // Rounding would move the labels to whole units, which are 0.26 mm.
             var page = new Canvas
             {
+                // Without it, a page printed in high contrast would have dark boxes behind the words.
+                HighContrastAdjustment = ElementHighContrastAdjustment.None,
                 Width = Units(drawing.Width),
                 Height = Units(drawing.Height),
                 Background = hasPaper ? new SolidColorBrush(Colors.White) : null,
                 FlowDirection = FlowDirection.LeftToRight,
                 UseLayoutRounding = false,
             };
-            foreach (var item in drawing.Items) page.Children.Add(Make(item, zoom));
+            Add(page, drawing.Items, zoom);
             return page;
+        }
+
+        /// <summary>For a page that is drawn in parts: more of its items.</summary>
+        public static void Add(Canvas page, IEnumerable<PageItem> items, double zoom)
+        {
+            foreach (var item in items) page.Children.Add(Make(item, zoom));
         }
 
         private static Rect Units(MmRect box) => new(Units(box.X), Units(box.Y), Units(box.Width), Units(box.Height));

@@ -3,7 +3,11 @@
     x:Class="LabelMakerPro.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Background="{ThemeResource BackgroundBrush}">
+    <!--
+        In high contrast, Windows would put a dark box behind all words by itself, also behind those on the labels.
+        Theme.xaml has the right colours for high contrast.
+    -->
+    <Grid Background="{ThemeResource BackgroundBrush}" HighContrastAdjustment="None">
         <Grid.RowDefinitions>
             <RowDefinition Height="36" />
             <RowDefinition Height="*" />

@@ -19,32 +19,36 @@
 - Own icons instead of the template's. The app mark in the title bar is drawn in MainWindow.xaml.
 - Check `Assets\Notices.txt` against what is really in the package. The AI and ML parts of the Windows App SDK are in the build output but are not used: leave them out as in PDFMergeSplit, or add their notices.
 
+## Not tested yet
+Everything else is in the test list in NOTES.md. High contrast, large text, screen scales of 125 and 150 %, names for screen readers, spoken messages and the first start in the US were tested in M7.
+- A real printer: its margins, the message about parts that it can't reach, the size correction, a driver that shrinks the page by itself, a print that fails, and the rating card after a real print. Until now there were only two print shops, with PDFs.
+- A real scanner, reading from paper.
+- A PC without a printer, and a full disk.
+- Two screens with different scales.
+- Narrator itself. The names, roles and messages that it gets were read with UI Automation.
+- A real drag and drop. The code behind it was tested.
+- A list saved by Excel itself. The test files are from ClosedXML. A list saved by Google Sheets as .xlsx was opened by hand and works: 8 of 8 rows.
+- Cancel while a PDF of a list is made: it is ready too soon. Tested in code only.
+- The real rating window of the Store, and a real email app.
+- Hindi, Telugu, Chinese, Japanese and Arabic labels, looked at by somebody who reads them.
+- x86 and ARM64. They are in the project but were never built.
+
 ## Known risks
-- **Not tested in M2:** high contrast themes, large text in Windows, other screen scales than 100 %, two screens, a real screen reader, and the first start in the US or Canada.
 - **Sheets differ between makers** by a few tenths of a millimetre. See the 30 labels on US Letter in NOTES.md.
-- **Not tested in M3A:** a real printer, a real scanner, high contrast, large text in Windows, other screen scales, a real screen reader.
-- **Not tested in M3B:** a real printer, a real drag and drop, high contrast, large text in Windows, other screen scales, a real screen reader. Nobody who reads Hindi, Telugu, Chinese, Japanese or Arabic has checked the labels.
-- **Not tested in M4:** a real printer (also its margins, and the message about parts that it can't reach), a PC without a printer, a print that fails, a full disk, high contrast, large text in Windows, other screen scales, a real screen reader.
-- **Not tested in M5B:** a real printer with the size correction, a printer whose driver shrinks the page by itself, high contrast, large text in Windows, other screen scales, a real screen reader.
 - **The size correction can't check the page:** if the user measures an old test page, printed with another correction, the result is wrong. The words in the dialog and on the page are the only help.
 - **One size correction for all printers:** who prints at home and in a shop has to turn it off and on.
 - **Printers that shrink the page to one side** and not to its middle: the size is right then, but the user has to move the labels too.
-- **Own sizes with very many labels:** with 2,000 tiny labels the window stands still for about 8 seconds each time the preview changes.
 - **Language fonts can be missing:** some come with Windows only for its languages. Then the message about missing letters is shown.
 - **Chinese characters** look a little different in Japanese and Chinese. The app chooses by the other letters and the languages of Windows, which can be wrong for a text of only such characters.
 - **Saved labels are lost** when the app is uninstalled or the PC is changed: they are in the app's own folder. There is no backup yet.
 - **Shutting down Windows** may close the app without the question about unsaved work.
 - **Two windows of the app** with the same saved label: the last one that saves wins.
-- **Not tested in M5:** the real window of the Store, a real email app, a print to a real printer before the rating card, a full disk, high contrast, large text in Windows, other screen scales, a real screen reader.
-- **Not tested in M6:** lists saved by a real Excel (the test files were made with ClosedXML), a real drag and drop, a click on Cancel while a PDF of a list is made (it is ready too soon; tested in code only), a real printer, high contrast, large text in Windows, other screen scales, a real screen reader.
 - **An older app and labels with a list:** it doesn't show them, because their file has version 2. It says how many labels are not shown.
 - **Colour panels go up to the edge of the label.** If the printer shifts the page, a white line or a coloured edge on the next label can show.
-- **Unsaved own size:** closing the app while the boxes are open loses what is typed there. There is no question about it yet.
-- **Label text in the crash log:** the message of an error is logged after a filter. The filter removes text in quotes, paths and file names, but can't recognize other label text. Errors from reading Excel files are logged without their message.
+- **Unsaved own size:** closing the app while the boxes are open loses what is typed there. A question about it would be a new dialog, so it was left in M7.
 - **PDFsharp stays at 6.2.4**, so it gets no fixes from later versions.
 - **Exact package versions** don't update by themselves. Look for security fixes before each release.
 - **Trimming and AOT are off**, so the package is larger.
-- **Only x64 is tested.** x86 and ARM64 are in the project but never built.
 - **Printers differ** in margins and scaling, so labels can be printed a little out of place. Only one print shop was tried, with a test page and a sheet of real labels: see NOTES.md.
 - **Wrong paper:** the warning in the print window doesn't stop the user from printing. It has to be seen with real printers too: some may report their paper sizes differently.
 - **Edge of the paper:** many printers can't reach the outer 4 to 6 mm. The outer labels start at 4.76 mm on the Letter sheet and at 4.65 mm on the A4 sheet of 8, so a line at their edge can be cut off. The Print step says it before if something coloured is there. After printing the app says it only if words, a barcode or a picture are there, and only as well as the printer reports its margins.

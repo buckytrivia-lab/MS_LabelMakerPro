@@ -21,7 +21,7 @@
 
 - PDFsharp asks for Pkcs 8.0.1, which has known security problems, so the newer one is named in the csproj.
 - ClosedXML brings in DocumentFormat.OpenXml 3.1.1, ClosedXML.Parser 2.0.0, ExcelNumberFormat 1.1.0, RBush.Signed 4.0.0 and System.IO.Packaging 8.0.1 (all MIT) and SixLabors.Fonts 1.0.0 (Apache 2.0).
-- `dotnet list package --vulnerable --include-transitive` found nothing on 25 December 2026.
+- `dotnet list package --vulnerable --include-transitive` found nothing on 26 December 2026, and `--deprecated` nothing either.
 - The csproj leaves out the parts of PDFsharp that the app does not use. Two of them have fonts inside.
 
 ### App name
@@ -33,7 +33,7 @@
 - An entry has: time, app version, Windows version, context, exception type, code, message and stack trace, also of inner exceptions.
 - App.xaml.cs calls `CrashLog.Start(this)` before anything else.
 - Crashes on the UI thread, in async methods, timers, `RunLater` and other threads are logged, then a message is shown and the app closes with exit code 1. Before the window is there it closes without a message. Errors in tasks that nobody waited for are only logged.
-- Privacy filter (`RemovePrivate`): text in quotes, paths, file names and the Windows user name become `<removed>`. Add the extension to `PathPattern` when the app gets a new file type. PDFMergeSplit never logs the message; here it is logged after the filter.
+- Privacy filter (`RemovePrivate`): text in quotes, paths, file names and the Windows user name become `<removed>`. Add the extension to `PathPattern` when the app gets a new file type. PDFMergeSplit never logs the message; here it is logged after the filter for errors that the app has caught, and never for crashes and for tasks that nobody waited for: nobody knows what is in it.
 - The filter can't recognize label text that a message has without quotes. Use `withMessage: false` there.
 - Above 100,000 bytes the oldest entries are dropped and about the newest 50,000 characters are kept, in whole entries.
 - It can't see crashes inside WinUI itself. Look in the Windows event log too (Application Error).
@@ -42,7 +42,7 @@
 - First size 1280 x 720, smallest 900 x 600 (at 100 % scale). Size, place and maximized are saved when the window closes. If that place is on no screen any more, the window opens in the middle of the main screen.
 - The window shows first, and `MainPage` is made after its first frame.
 - `StepButton` has three states: Done (tick, can be clicked), Here and Later. Going back makes the later steps unfinished again.
-- Side menu: New label and My labels at the top, Rate this app (a button, not a page) and Settings at the bottom. Arrow keys move the focus, Space opens the page.
+- Side menu: New label and My labels at the top, Rate this app (a button, not a page) and Settings at the bottom. Arrow keys move the focus, Space or Enter opens the page.
 - New label goes from Settings back to the step where the user was, and from My labels too if there is unsaved work. Otherwise it starts a new label at step 1, and asks first if there is unsaved work.
 - In a small window the number of labels in the bottom bar has two lines, so that all four buttons of the Print step fit.
 
@@ -50,7 +50,8 @@
 - Light is the default. `AppTheme.Choose` changes it at once and saves it. Dialogs need `AppTheme.Follow`; `Dialogs` does that.
 - The accent is the app's own: Theme.xaml sets `SystemAccentColor` and its six shades.
 - Lowest contrast: text 5.1:1 (quiet text on the preview area, light), borders of controls 3.2:1 (light, on the background). Edges of labels on paper 3.6:1. `LineBrush` is fainter on purpose: it is only for dividing lines and the edges of cards, which also have a picture and text.
-- High contrast uses only the colours of Windows. Not tested yet.
+- High contrast uses only the colours of Windows. Windows would also put a dark box behind all words, also on the labels and in print. `HighContrastAdjustment` = None turns that off, but only on an element and what is in it, not for the whole app: it is on the first Grid of MainWindow, on each dialog (`AppTheme.Follow`) and on each `XamlPage`. Tested with the black theme of Windows.
+- `ScreenReader.Say`: pages and UserControls have no automation peer, so a message from them is heard by nobody. It then comes from the element that has the focus.
 - Scroll bars stay visible: see the style in Styles.xaml. `ScrollBars` draws them when a smaller window or more content makes them necessary: WinUI alone would wait for the first scrolling.
 
 ### Settings file (AppSettings.cs)
@@ -60,6 +61,24 @@
 - Damaged file: it is copied to `settings.damaged.json` (over an older copy) and the app starts without settings. If only some own sizes are wrong, those are dropped and the rest is kept.
 - If Windows doesn't let the app read the file, it is not overwritten: changes count until the app closes.
 - Removing the app package deletes it.
+
+### What the app saves on the PC, and what it sends (for the privacy policy)
+The app has no account, no advertising and no statistics, and there is no code in it that goes online. All of its own files are in `%LOCALAPPDATA%\Packages\<package family name>\LocalState`. Windows deletes that folder when the app is uninstalled.
+
+| File | What is in it | Until when |
+|-|-|-|
+| `settings.json` | theme, units, last sheet, size and place of the window, own sheet sizes with the names the user gave them, moves and size correction of the printer, whether the reminder is off, the number of finished jobs and labels, and when the rating card was shown | uninstalling |
+| `settings.damaged.json` | a copy of a settings file that could not be read | the next damaged one, or uninstalling |
+| `Labels\<id>.json` | only after "Save label": the name, the words, prices, barcode numbers and the look, the measurements of the sheet, and the date. With a list also the file name of the list without its folder, and all of its rows | Delete in My labels, or uninstalling |
+| `Labels\Damaged` | label files that could not be read | uninstalling |
+| `Pictures` | a copy of a logo or picture that the user adds, at most 2000 dots, without place or camera data | Remove or Change. A copy that no saved label has is deleted at a later start |
+| `crash.log` | only after an error: time, versions of the app and Windows, kind of error and place in the code. No label text, no list contents, no full paths | the oldest entries go above 100,000 bytes; uninstalling |
+
+- Files with the end `.new` are there for a moment while one of these is written.
+- PDFs are only where the user saves them. A `.tmp` file is beside them for a moment.
+- The user's lists and pictures are only read, never changed.
+- Three things leave the app, each only after a click of the user: "Send feedback" opens the user's own email app with the address and the name and version of the app; "Rate this app" opens the rating window of the Microsoft Store; Print gives the pages to Windows and the printer. "Show in folder" opens the folder in Windows.
+- Labels and lists are never sent to anybody by the app. The Store and Windows can have their own crash statistics, which the user sets in Windows.
 
 ### Label sheets (LabelSheet.cs, SheetLists.cs)
 In millimetres from the top left corner of the paper. Label 1 is at the top left, label 2 is to the right of it. `GetLabel(number, moveRight, moveDown)` gives the place; the corrections can be negative. The lists are in the order of the cards.
@@ -119,6 +138,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 ### Design step (DesignView, LabelDesign.cs)
 - `LabelDesign.All` has the ten designs with their fields. Address is chosen at the start. A filter doesn't change the choice, and its name is at the bottom of the window.
 - The pictures on the cards are real labels from `LabelLayout`, with the examples as words (`LabelView.Sample`).
+- The grid of the cards, here and in the Sheet step, is 6 wider than its room (`Margin` of the `ItemsWrapGrid`). At 125 and 150 % it rounds, and without that the last card of a line went to the next one at some widths of the window.
 - The filter buttons are one Tab stop. That turns off WinUI's own arrow keys, so `OneTabStop` handles them. The Look panel uses it too.
 
 ### Edit step (EditView, WordBox, LabelWords.cs)
@@ -155,7 +175,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - `PrintView.Output` is what goes to the printer or into a PDF. `MakeOutput` makes it for labels and for the test page.
 - `PdfFile` makes the PDF in memory, writes it beside the target as `<guid>.tmp` and then gives it its name. It looks first if the target is free. After Cancel or an error the empty file from the save window is removed.
 - Windows itself refuses a folder without rights in the save window. The app's own message comes for a file that can't be replaced.
-- Drawing the preview: 0.13 s with 80 labels. An own size with 2,000 tiny labels takes 8 seconds.
+- Drawing the preview: 0.13 s with 80 labels. Above 100 labels it is drawn in parts of 100 with low priority, so keys and clicks come first, and the next change drops the rest. With 2,000 tiny labels the longest wait of the window is 0.08 to 0.13 s.
 
 ### Print size reminder (PrintReminder.cs, PrintSizeDialog)
 - Before the print window and before the save window, for labels and for the test page. One setting for all, `HidePrintReminder`, with a switch in Settings.
@@ -206,7 +226,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Search: every word must be in the name or on the label. Only the words of its own design count.
 - A label with a list has its first row as the picture and "List, 48 rows" in the line of the sheet, so that all cards have the same height.
 - Rename keeps the date, so the label keeps its place. A copy is new and comes first.
-- Tab goes once into the cards, the arrow keys go through their buttons.
+- Tab goes through all buttons of the cards, and so do the arrow keys. Before M7, Tab went into the cards only once, and then on to the next part of the page.
 - `x:Bind` doesn't work for a menu in the resources of a page: it crashed. The More menu is an attached flyout.
 
 ### Rating card (RatingCard, RatingPrompt.cs, RatingRules.cs, Feedback.cs, adapted from PDFMergeSplit)
@@ -223,6 +243,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Fonts for missing letters: Segoe UI, Nirmala UI and others, all from Windows. Chinese characters: Japanese font if there is kana on the label, Korean with hangul, otherwise by the languages of Windows, and Simplified Chinese if those say nothing.
 - Right to left: the first text of a stack that has a direction decides. Its words then stand on the right, unless the user chose a side. The barcode and the panels keep their places.
 - Letters that no font has are empty boxes, and the message is below the field.
+- For some rare scripts (Adlam was one) Uniscribe gives an error for a font instead of "missing". It counts as "this font can't". Before M7 the app crashed there. 312 blocks of Unicode were typed without an error.
 - Compared with the text of WinUI itself (30 pt): Hindi, Telugu, Arabic, Russian and Greek have the same shapes and the same width within 2 of 575 units, Japanese within 2.4. In Chinese, digits and spaces come from Segoe UI and not from the Chinese font, so the line is 1 to 2 % shorter.
 
 ### How a label is arranged (LabelLayout.cs, LabelStack.cs, LabelPanel.cs)
@@ -355,6 +376,25 @@ M6, lists. Every barcode and every text of every label was read back and compare
 - A single label without a list, with outlines: no different dot at 300 dpi from the version before.
 - 2,000 rows: opening 0.2 s (.csv 0.01 s), all labels 0.6 s, after a change of a column 0.3 to 0.6 s, PDF of 96 pages 0.8 s and 1.6 MB. In the window 300 to 450 MB of memory.
 
+M7, the whole app through its own buttons, Release packaged copy. Every label has outlines, all 4 edges measured at 600 dpi, saved as PDF / printed with Microsoft Print to PDF:
+
+| What | Largest difference | Barcodes and QR codes read |
+|-|-|-|
+| The ten designs, each with another look | 0.267 / 0.267 mm | all of the 5 designs with a code |
+| A4 8 | 0.168 / 0.168 mm | 8 of 8 |
+| A4 21 (offer price tag) | 0.160 / 0.160 mm | 21 of 21 |
+| A4 65 | 0.015 / 0.015 mm | 65 of 65 |
+| US Letter 30 | 0.170 / 0.171 mm | 30 of 30 |
+| A4 12 round, QR | 0.016 / 0.016 mm | 12 of 12 |
+| Own size 4 x 10, 45 x 25 mm | 0.015 / 0.017 mm | 40 of 40 |
+| List of 8, 2 copies from label 6, moved 1.0 right and 0.5 up | 0.171 / 0.171 mm | 16 of 16, with the words of their rows |
+| List of 100 | 0.160 / 0.160 mm | 100 of 100, with the words of their rows |
+| List of 100 with the correction for 97 mm | 0.165 / 0.165 mm | 100 of 100 |
+
+- The larger values are at labels with a coloured panel: there the dark outline is on the edge of the colour, and the measurement finds the edge less exactly.
+- Test page: the middles of the outer marks are 100.0 mm apart, with the correction for 97 mm 103.1 mm.
+- Memory: a run of more than 15 minutes with all of the tests above, and then the same work again and again: it goes up to about 320 MB, stays between 312 and 341 MB, and there was no crash.log.
+
 ### Barcodes (Barcode.cs)
 - ZXing.Net only gives the pattern. The bars are drawn as shapes.
 - Thinnest bar: EAN-13 and UPC-A 0.264 mm, Code 128 0.25 mm, QR square 0.4 mm. Bars are at least 10 mm high. If that doesn't fit, the result is `DoesNotFit` and nothing is drawn.
@@ -387,6 +427,7 @@ M6, lists. Every barcode and every text of every label was read back and compare
 - Blocked: a barcode with missing or lost digits, a wrong one, one that doesn't fit, and a row with nothing. Too long, missing letters and an error in Excel are off, but the user can tick them. "Tick all" doesn't tick rows with a problem.
 - "Open again" finds columns by heading, and ticks by the same row, then by barcode or name, then by place.
 - `ShowList` empties the table before the columns change. The rows on the screen have the cells of the list before, and the app crashed when the new one had fewer columns.
+- `ForgetRows` lets the rows on the screen go before the table gets others. Before M7 they were all kept: about 45 MB more with each list of 100.
 - "Change the look" opens the Look panel of the Edit step for all rows, with Previous row and Next row.
 
 ### Command-line builds
@@ -424,7 +465,8 @@ When the window, theme, settings or Sheet step change, in the Release packaged c
 - [ ] A damaged settings.json: the app starts and settings.damaged.json is there.
 - [ ] Light, dark and Same as Windows. The smallest window (900 x 600) and a large one.
 - [ ] The whole Sheet step by keyboard only: Tab, arrows, Space, Enter, Esc.
-- [ ] By the user: high contrast, large text in Windows, a screen with another scale, a screen reader.
+- [ ] High contrast, also a dialog and a print; text size 150 and 200 %; scale 125 and 150 %, each with many widths of the window (no empty column beside the cards). Write down the settings of Windows first and put them back.
+- [ ] Names and roles of all controls, and the spoken messages, with UI Automation. By the user: Narrator.
 
 When the designs, `LabelLayout`, `LabelStack`, `LabelFont` or the page code change:
 - [ ] Calculated: every design on every sheet with no, short, normal, very long and accented words, every kind of barcode, and tiny own sizes. Nothing outside the label or nearer than 1.95 mm to its edge, no overlap, no exception, and the printed items at the same places as in the preview.
@@ -477,6 +519,7 @@ When lists change, in the Release packaged copy with made-up lists:
 - [ ] Save, restart, open and print without the Excel file. No path in the label file, no list contents in crash.log.
 - [ ] Two saved labels with other numbers of labels, outlines on, one after the other: each has its own number.
 - [ ] Keyboard only: drop-downs, arrows in the table, Space for the tick.
+- [ ] Open a list of 100 sixteen times in one run: the memory stops growing. One click on a tick changes it once, also after "Show only these rows".
 
 When the rating card changes, with a changed clock and without the real Store and email app:
 - [ ] Not after 1 and 2 jobs, 2 seconds after the third. Not after 9 more jobs, not before 14 days, not a fourth time.
