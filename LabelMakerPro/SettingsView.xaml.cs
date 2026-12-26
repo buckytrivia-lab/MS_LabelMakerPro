@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace LabelMakerPro
 {
-    /// <summary>Theme, units, rating and feedback, version and licences. Every choice counts at once.</summary>
+    /// <summary>Theme, units, the print size reminder, rating and feedback, version and licences. Every choice counts at once.</summary>
     public sealed partial class SettingsView : UserControl
     {
         public SettingsView()
@@ -19,10 +19,17 @@ namespace LabelMakerPro
             ShowUnits();
             // They can also be changed beside the boxes of My own size.
             Units.Changed += (_, _) => ShowUnits();
+            ShowReminder();
+            // The reminder itself has a box for it.
+            PrintReminder.Changed += (_, _) => ShowReminder();
             _ = ShowLicencesAsync();
         }
 
         private void ShowUnits() => (Units.AreInches ? InchesButton : MillimetresButton).IsChecked = true;
+
+        private void ShowReminder() => ReminderSwitch.IsOn = PrintReminder.IsOn;
+
+        private void OnReminder(object sender, RoutedEventArgs e) => PrintReminder.Choose(ReminderSwitch.IsOn);
 
         private void OnTheme(object sender, RoutedEventArgs e) => AppTheme.Choose(
             ReferenceEquals(sender, LightButton) ? ElementTheme.Light : ReferenceEquals(sender, DarkButton) ? ElementTheme.Dark : ElementTheme.Default);

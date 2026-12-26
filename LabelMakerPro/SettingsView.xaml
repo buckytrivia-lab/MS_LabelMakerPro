@@ -23,6 +23,24 @@
                 <RadioButton x:Name="InchesButton" Checked="OnUnits" Content="{x:Bind local:Messages.Inches}" FontSize="15" GroupName="Units" />
             </StackPanel>
 
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.Printing}" />
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="15"
+                        Foreground="{ThemeResource TextBrush}"
+                        Text="{x:Bind local:Messages.ShowSizeReminder}" />
+                    <ToggleSwitch
+                        x:Name="ReminderSwitch"
+                        MinWidth="0"
+                        AutomationProperties.Name="{x:Bind local:Messages.ShowSizeReminder}"
+                        OffContent=""
+                        OnContent=""
+                        Toggled="OnReminder" />
+                </StackPanel>
+            </StackPanel>
+
             <StackPanel Spacing="8">
                 <TextBlock Style="{StaticResource SubheadingStyle}" Text="{x:Bind local:Messages.RateAndFeedback}" />
                 <local:LinesPanel Spacing="10">

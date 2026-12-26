@@ -97,6 +97,7 @@
             <!-- Pictures of sheets. Paper and labels are white in every theme, so these are the same everywhere. -->
             <SolidColorBrush x:Key="PaperBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="LabelEdgeBrush" Color="#7C879B" />
+            <SolidColorBrush x:Key="PrintedBrush" Color="#BBD5F5" />
             <SolidColorBrush x:Key="PaperEdgeBrush" Color="#B9C1CE" />
             <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
             <!-- The labels that are used already: stripes, and the word on white. Never printed. -->
@@ -214,6 +215,7 @@
             <!-- Pictures of sheets. Paper and labels are white in every theme, so these are the same everywhere. -->
             <SolidColorBrush x:Key="PaperBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="LabelEdgeBrush" Color="#7C879B" />
+            <SolidColorBrush x:Key="PrintedBrush" Color="#BBD5F5" />
             <SolidColorBrush x:Key="PaperEdgeBrush" Color="#B9C1CE" />
             <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
             <!-- The labels that are used already: stripes, and the word on white. Never printed. -->
@@ -332,6 +334,7 @@
             <!-- Pictures of sheets. Paper and labels are white in every theme, so these are the same everywhere. -->
             <SolidColorBrush x:Key="PaperBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="LabelEdgeBrush" Color="#000000" />
+            <SolidColorBrush x:Key="PrintedBrush" Color="#BBD5F5" />
             <SolidColorBrush x:Key="PaperEdgeBrush" Color="#000000" />
             <SolidColorBrush x:Key="PaperShadowBrush" Color="#22000000" />
             <!-- The labels that are used already: stripes, and the word on white. Never printed. -->

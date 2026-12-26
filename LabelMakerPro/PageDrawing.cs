@@ -18,6 +18,9 @@ namespace LabelMakerPro
         /// <summary>The same thing at another place.</summary>
         public abstract PageItem Move(double right, double down);
 
+        /// <summary>The same thing larger or smaller, with its lines and letters. The top left corner of the page stays where it is.</summary>
+        public abstract PageItem Resize(double factor);
+
         /// <summary>The place of words, a barcode or a picture. Null for what may be cut off at the edge of the paper.</summary>
         public virtual MmRect? MustBeWhole => null;
     }
@@ -26,12 +29,18 @@ namespace LabelMakerPro
     public sealed record OutlineItem(MmRect Box, LabelShape Shape, double CornerRadius, double LineWidth) : PageItem
     {
         public override PageItem Move(double right, double down) => this with { Box = Box.Move(right, down) };
+
+        public override PageItem Resize(double factor) =>
+            this with { Box = Box.Resize(factor), CornerRadius = CornerRadius * factor, LineWidth = LineWidth * factor };
     }
 
     public sealed record LineItem(double X1, double Y1, double X2, double Y2, double LineWidth) : PageItem
     {
         public override PageItem Move(double right, double down) =>
             this with { X1 = X1 + right, X2 = X2 + right, Y1 = Y1 + down, Y2 = Y2 + down };
+
+        public override PageItem Resize(double factor) =>
+            this with { X1 = X1 * factor, X2 = X2 * factor, Y1 = Y1 * factor, Y2 = Y2 * factor, LineWidth = LineWidth * factor };
     }
 
     /// <summary>A filled shape with straight sides. Round corners are many short sides, see <see cref="LabelPanel"/>.</summary>
@@ -39,6 +48,9 @@ namespace LabelMakerPro
     {
         public override PageItem Move(double right, double down) =>
             this with { Points = Points.Select(point => new MmPoint(point.X + right, point.Y + down)).ToList() };
+
+        public override PageItem Resize(double factor) =>
+            this with { Points = Points.Select(point => new MmPoint(point.X * factor, point.Y * factor)).ToList() };
     }
 
     public enum TextSide
@@ -71,6 +83,8 @@ namespace LabelMakerPro
 
         public override PageItem Move(double right, double down) => this with { X = X + right, Y = Y + down };
 
+        public override PageItem Resize(double factor) => this with { X = X * factor, Y = Y * factor, Size = Size * factor };
+
         public override MmRect? MustBeWhole
         {
             get
@@ -86,6 +100,8 @@ namespace LabelMakerPro
     {
         public override PageItem Move(double right, double down) => this with { Box = Box.Move(right, down) };
 
+        public override PageItem Resize(double factor) => this with { Box = Box.Resize(factor) };
+
         public override MmRect? MustBeWhole => Box;
     }
 
@@ -93,6 +109,8 @@ namespace LabelMakerPro
     public sealed record BarsItem(IReadOnlyList<MmRect> Bars) : PageItem
     {
         public override PageItem Move(double right, double down) => this with { Bars = Bars.Select(bar => bar.Move(right, down)).ToList() };
+
+        public override PageItem Resize(double factor) => this with { Bars = Bars.Select(bar => bar.Resize(factor)).ToList() };
 
         public override MmRect? MustBeWhole
         {

@@ -34,6 +34,12 @@ namespace LabelMakerPro
         /// <summary>The corrections for the printer, by the Id of the sheet. Use <see cref="SheetMove"/>.</summary>
         public Dictionary<string, SheetMove>? Moves { get; set; }
 
+        /// <summary>The size correction for the printer. Null: it is off. Use <see cref="LabelMakerPro.PrintSize"/>.</summary>
+        public double? PrintSize { get; set; }
+
+        /// <summary>The user has chosen "Don't show this again". Use <see cref="PrintReminder"/>.</summary>
+        public bool HidePrintReminder { get; set; }
+
         /// <summary>See <see cref="LabelMakerPro.FinishedJobs"/>.</summary>
         public int FinishedJobs { get; set; }
 

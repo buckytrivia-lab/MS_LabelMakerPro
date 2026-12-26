@@ -12,12 +12,52 @@
             <ColumnDefinition Width="324" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!-- Above everything, so that it can't be scrolled away: who prints at 100 % later must see why the labels are too large. -->
+        <Border
+            x:Name="SizePart"
+            Grid.ColumnSpan="2"
+            Margin="0,-4,0,12"
+            Padding="14,8,8,8"
+            Background="{ThemeResource SoftAccentBrush}"
+            BorderBrush="{ThemeResource SoftAccentTextBrush}"
+            BorderThickness="1"
+            CornerRadius="6"
+            Visibility="Collapsed">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontSize="18"
+                    Foreground="{ThemeResource SoftAccentTextBrush}"
+                    Glyph="&#xE946;" />
+                <TextBlock
+                    x:Name="SizeText"
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontSize="15"
+                    Foreground="{ThemeResource OnSoftAccentBrush}"
+                    TextWrapping="Wrap" />
+                <Button
+                    x:Name="SizeOffButton"
+                    Grid.Column="2"
+                    Click="OnSizeOff"
+                    Content="{x:Bind local:Messages.TurnOff}"
+                    Style="{StaticResource PlainButtonStyle}" />
+            </Grid>
+        </Border>
+
         <Grid
             x:Name="PreviewPart"
+            Grid.Row="1"
             Background="{ThemeResource PreviewBrush}"
             CornerRadius="6"
             SizeChanged="OnPreviewSizeChanged">
@@ -50,6 +90,7 @@
         <!-- The room on the right is for the scroll bar, and that on the left for the focus frame. -->
         <ScrollViewer
             x:Name="ChoicesPart"
+            Grid.Row="1"
             Grid.Column="1"
             Margin="17,0,-14,-18"
             Padding="3,0,14,18"
@@ -102,6 +143,12 @@
                                 <TextBlock Text="{x:Bind local:Messages.PrintTestPage}" />
                             </StackPanel>
                         </Button>
+                        <Button
+                            x:Name="LineButton"
+                            HorizontalAlignment="Stretch"
+                            Click="OnLineIsWrong"
+                            Content="{x:Bind local:Messages.LineIsWrong}"
+                            Style="{StaticResource PlainButtonStyle}" />
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition />
@@ -129,7 +176,7 @@
                             Grid.Column="1"
                             FontSize="14"
                             Foreground="{ThemeResource OnSoftAccentBrush}"
-                            TextWrapping="Wrap"><Run Text="{x:Bind local:Messages.InPrintWindow}" /> <Run x:Name="PaperText" FontWeight="SemiBold" /> <Run Text="{x:Bind local:Messages.And}" /> <Run FontWeight="SemiBold" Text="{x:Bind local:Messages.FullSize}" />.</TextBlock>
+                            TextWrapping="Wrap"><Run Text="{x:Bind local:Messages.InPrintWindow}" /> <Run x:Name="PaperText" FontWeight="SemiBold" /> <Run Text="{x:Bind local:Messages.And}" /> <Run x:Name="SizeToChoose" FontWeight="SemiBold" />.</TextBlock>
                     </Grid>
                 </Border>
             </StackPanel>
@@ -137,7 +184,7 @@
 
         <local:NoteBar
             x:Name="Note"
-            Grid.Row="1"
+            Grid.Row="2"
             Grid.ColumnSpan="2"
             Margin="0,12,0,-6" />
     </Grid>

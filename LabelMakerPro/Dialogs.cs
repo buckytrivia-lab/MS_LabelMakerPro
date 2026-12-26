@@ -64,6 +64,10 @@ namespace LabelMakerPro
             return await ShowInTurnAsync(dialog) == ContentDialogResult.Primary ? box.Text.Trim() : null;
         }
 
+        /// <summary>Asks with an own dialog.</summary>
+        /// <returns>Whether the user has chosen its first button.</returns>
+        public static async Task<bool> AskAsync(ContentDialog dialog) => await ShowInTurnAsync(dialog) == ContentDialogResult.Primary;
+
         /// <summary>Shows an own dialog, or one with more than text in it.</summary>
         public static Task ShowAsync(ContentDialog dialog) => ShowInTurnAsync(dialog);
 
