@@ -11,6 +11,10 @@ namespace LabelMakerPro
         /// <summary>The first words of the label, such as "Ceramic Mug". Without the extension.</summary>
         public static string For(LabelDesign design, LabelWords words) => FirstWords(design, words) ?? Messages.FileNameWithoutWords;
 
+        /// <summary>The name of the list, such as "Shop offers" for "Shop offers.xlsx".</summary>
+        public static string For(LabelList list) =>
+            Clean(Path.GetFileNameWithoutExtension(list.FileName)) is { Length: > 0 } name ? name : Messages.FileNameWithoutWords;
+
         /// <summary>The same, also for the name of a saved label. Null if there are no words.</summary>
         public static string? FirstWords(LabelDesign design, LabelWords words)
         {

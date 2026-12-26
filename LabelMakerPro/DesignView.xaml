@@ -11,6 +11,8 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <TextBlock Margin="0,0,0,10" Style="{StaticResource HeadingStyle}" Text="{x:Bind local:Messages.WhatToMake}" />
@@ -69,5 +71,43 @@
                 </DataTemplate>
             </GridView.ItemTemplate>
         </GridView>
+
+        <!-- A list can be dropped here too. -->
+        <Border
+            x:Name="ListPart"
+            Grid.Row="3"
+            Margin="0,6,10,14"
+            Padding="14,8,8,8"
+            AllowDrop="True"
+            Background="{ThemeResource SoftAccentBrush}"
+            CornerRadius="6"
+            DragOver="OnDragOver"
+            Drop="OnDrop">
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontSize="20"
+                    Foreground="{ThemeResource SoftAccentTextBrush}"
+                    Glyph="&#xE80A;" />
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontSize="15"
+                    Foreground="{ThemeResource OnSoftAccentBrush}"
+                    TextWrapping="Wrap"><Run x:Name="ListTitle" FontWeight="SemiBold" /> <Run x:Name="ListText" /></TextBlock>
+                <Button
+                    x:Name="OpenListButton"
+                    Grid.Column="2"
+                    Click="OnOpenList"
+                    Style="{StaticResource PlainButtonStyle}" />
+            </Grid>
+        </Border>
+
+        <local:NoteBar x:Name="Note" Grid.Row="4" Margin="0,-4,10,14" />
     </Grid>
 </UserControl>

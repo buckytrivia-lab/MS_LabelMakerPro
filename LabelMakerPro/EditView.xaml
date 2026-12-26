@@ -18,7 +18,10 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Margin="0,0,16,10" Style="{StaticResource HeadingStyle}" Text="{x:Bind local:Messages.FillIn}" />
+        <StackPanel Margin="0,0,24,14" Spacing="12">
+            <TextBlock x:Name="Heading" Style="{StaticResource HeadingStyle}" TextWrapping="Wrap" />
+            <local:SourceSwitch x:Name="Source" />
+        </StackPanel>
 
         <!-- The boxes are made in code. The room on the right is for the scroll bar, and that on the left for the focus frame. -->
         <ScrollViewer
@@ -30,6 +33,33 @@
             VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="20">
                 <StackPanel x:Name="Fields" Spacing="13" />
+                <!-- In place of the fields while the look of a list is changed. -->
+                <StackPanel x:Name="RowPart" Spacing="14" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource QuietTextStyle}" Text="{x:Bind local:Messages.AboutLookOfAll}" />
+                    <TextBlock x:Name="RowText" Style="{StaticResource SubheadingStyle}" TextWrapping="Wrap" />
+                    <local:LinesPanel Spacing="8">
+                        <Button
+                            x:Name="PreviousRowButton"
+                            Click="OnPreviousRow"
+                            Content="{x:Bind local:Messages.PreviousRow}"
+                            Style="{StaticResource PlainButtonStyle}" />
+                        <Button
+                            x:Name="NextRowButton"
+                            Click="OnNextRow"
+                            Content="{x:Bind local:Messages.NextRow}"
+                            Style="{StaticResource PlainButtonStyle}" />
+                    </local:LinesPanel>
+                    <Button
+                        x:Name="BackToListButton"
+                        AutomationProperties.Name="{x:Bind local:Messages.BackToList}"
+                        Click="OnBackToList"
+                        Style="{StaticResource PlainButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon FontSize="15" Glyph="&#xE72B;" />
+                            <TextBlock Text="{x:Bind local:Messages.BackToList}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
                 <!-- The Look panel is here in a small window, see OnSizeChanged. -->
                 <Border
                     x:Name="LookBelow"

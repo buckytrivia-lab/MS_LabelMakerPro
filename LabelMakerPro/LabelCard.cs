@@ -13,15 +13,22 @@ namespace LabelMakerPro
         // The picture on a card, in dots: enough for a card on a screen with a scale of 200 %.
         private const int PictureSide = 600;
 
-        private readonly string _words;
+        private readonly Lazy<string> _words;
         private DrawnLabel? _label;
         private bool _isDrawing;
 
         public LabelCard(SavedLabel saved)
         {
             Saved = saved;
-            var words = saved.File.GetWords();
-            _words = Clean(string.Join(" ", saved.File.GetDesign().Fields.Select(field => words[field])));
+            // Only for a search: a list can have many rows.
+            _words = new(() => Clean(string.Join(" ", WordsOf(saved.File))));
+        }
+
+        private static IEnumerable<string> WordsOf(LabelFile file)
+        {
+            if (file is { UsesList: true, List: { } list }) return list.Rows.SelectMany(row => row.Cells).Select(cell => cell.Text).Prepend(list.FileName);
+            var words = file.GetWords();
+            return file.GetDesign().Fields.Select(field => words[field]);
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -29,7 +36,11 @@ namespace LabelMakerPro
         public SavedLabel Saved { get; private set; }
 
         public string Name => Saved.File.Name;
-        public string SheetText => Messages.SheetOfLabel(Saved.File.Sheet);
+
+        /// <summary>For a list also its rows. In one line, because all cards must have the same height.</summary>
+        public string SheetText => Saved.File is { UsesList: true, List: { } list }
+            ? $"{Messages.ListWithRows(list.Count)}. {Messages.SheetOfLabel(Saved.File.Sheet)}" : Messages.SheetOfLabel(Saved.File.Sheet);
+
         public string ChangedText => Messages.ChangedOn(Saved.File.Changed.LocalDateTime, DateTime.Now);
 
         // What a screen reader says for the buttons.
@@ -62,7 +73,7 @@ namespace LabelMakerPro
 
         /// <summary>All words of the search are in the name or on the label.</summary>
         public bool Fits(string search) => Clean(search).Split(' ').All(word =>
-            Name.Contains(word, StringComparison.CurrentCultureIgnoreCase) || _words.Contains(word, StringComparison.CurrentCultureIgnoreCase));
+            Name.Contains(word, StringComparison.CurrentCultureIgnoreCase) || _words.Value.Contains(word, StringComparison.CurrentCultureIgnoreCase));
 
         private static string Clean(string text) => SpacePattern().Replace(text, " ").Trim();
 
@@ -73,7 +84,10 @@ namespace LabelMakerPro
                 var file = Saved.File;
                 var name = file.Looks.GetValueOrDefault(file.Design)?.Picture;
                 var picture = name is null ? null : await LabelImage.OpenAsync(name, PictureSide);
-                _label = LabelLayout.Make(file.GetDesign(), file.GetWords(), file.GetLook(file.Design, picture), file.Sheet, LabelView.Print);
+                var (design, words, look) = (file.GetDesign(), file.GetWords(), file.GetLook(file.Design, picture));
+                if (file is { UsesList: true, List: { } saved } && saved.Open(file.Design) is { Rows.Count: > 0 } list)
+                    words = new ListPlan(list, design, words, look, file.Sheet).WordsOf(list.Rows[0]);
+                _label = LabelLayout.Make(design, words, look, file.Sheet, LabelView.Print);
                 PropertyChanged?.Invoke(this, new(nameof(Label)));
             }
             catch (Exception ex)

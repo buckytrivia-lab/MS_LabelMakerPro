@@ -140,7 +140,9 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Back to the original look keeps the picture. Its undo works until the next change.
 
 ### Print step (PrintView, SheetPreview, LabelJob.cs, TestPage.cs, NoteBar, PdfFile.cs)
-- `LabelJob`: the sheet, the label, the first empty label, how many (1 to 2,000), the move, and with or without outlines. `GetPage` makes each page. Every label is the same for now.
+- `LabelJob`: the sheet, the labels, the first empty label, the copies of each label (at most 2,000 labels in all), the move, and with or without outlines. `GetPage` makes each page, `IndexAt` says which label is at a place. Without a list there is one label. With a list there is one for each ticked row, and its copies come one after the other. The warnings about edges look at all labels.
+- With a list the box is "Copies of each label", 1 at the start and for another list. "Open again" keeps it.
+- Between `Reset` and `Start` there are no labels and `Check` does nothing. Before M6 the switch for outlines read the old number then.
 - The count starts as one full sheet from the first empty label, and stays that when the first label changes. A number that the user typed stays.
 - "2,000", "2.000" and "2 000" are all 2000 in the count box.
 - On the same sheet, everything is still there when the user comes back to this step. The message of the last print or PDF is not. Another sheet starts at label 1.
@@ -183,11 +185,13 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Drop: `EditView.DropAsync` has the whole code without the events of Windows. Test that, never with a real drag.
 
 ### Saved labels (LabelFile.cs, LabelStore.cs)
-- One file for each label: `LocalState\Labels\<id>.json`. In it: the version (1), name, date of the last change, design, kind of barcode, the words and looks of all designs (only what was changed), the names of the pictures, the whole sheet in millimetres, and the number of labels (nothing for one full sheet). Not in it: the first empty label, the move and "Print outlines".
+- One file for each label: `LocalState\Labels\<id>.json`. In it: the version, name, date of the last change, design, kind of barcode, the words and looks of all designs (only what was changed), the names of the pictures, the whole sheet in millimetres, and the number of labels (nothing for one full sheet). Not in it: the first empty label, the move and "Print outlines".
 - `LabelFile.Read` checks everything. A damaged file goes to `Labels\Damaged`. One with a higher version stays where it is. The page My labels says how many labels are not shown.
 - Written to `<id>.json.new` and flushed to the disk first, then renamed. If that fails, the old file is still whole and the user is told.
 - `LabelStore.PicturesInUse` gives null if one file can't be read or is in `Damaged`: then `RemoveOld` deletes no picture at all. Two labels can have the same picture.
 - A picture that is missing: the label opens without it, and a message says so. A font that is missing: the usual one.
+- With a list also a `SavedList`: the file name without its folder, the columns, all rows with their cells and ticks, the copies. The label opens and prints without the Excel file. "Open again" is not there then, because the path is not known.
+- `NewestVersion` is 2, but only labels with a list are written as version 2, all others still as 1. An older app would open a label with a list, lose the rows and save it without them.
 - Raise `LabelFile.NewestVersion` only if an older app could not read the file any more. New fields with a default value don't need it. Don't rename the values of the enums in the file: `DesignKind`, `LabelField`, `BarcodeKind`, `PaperSize`, `LabelShape`, `PicturePlace`, `PictureSize`, `TextSide`.
 
 ### Unsaved work (MainPage)
@@ -200,6 +204,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - The files are read each time the page opens. A card makes its picture when it first comes on the screen, with the picture of the user in at most 600 dots.
 - 100 labels (Release packaged copy): the list in 0.2 s, the pictures on the screen in 0.3 s, the longest wait while scrolling 0.06 s, about 250 MB.
 - Search: every word must be in the name or on the label. Only the words of its own design count.
+- A label with a list has its first row as the picture and "List, 48 rows" in the line of the sheet, so that all cards have the same height.
 - Rename keeps the date, so the label keeps its place. A copy is new and comes first.
 - Tab goes once into the cards, the arrow keys go through their buttons.
 - `x:Bind` doesn't work for a menu in the resources of a page: it crashed. The More menu is an attached flyout.
@@ -339,6 +344,17 @@ M5B, the size correction for a line of 97 mm. The printer is imitated: each page
 - Narrowest bar on the paper: 0.265 mm (A4 65 and US Letter 30), the same as without a correction. The smallest allowed one is 0.264 mm.
 - Correction off: the PDFs of all four sheets and their test pages are the same as from the version before, byte for byte except dates and ids.
 
+M6, lists. Every barcode and every text of every label was read back and compared with its own row, and the places without a label are empty:
+
+| List | Save as PDF | Printed with Microsoft Print to PDF |
+|-|-|-|
+| 8 rows, 1 left out, 3 copies from label 6, A4 8, outlines | 21 of 21, 0.021 mm | 21 of 21, 0.021 mm |
+| 100 rows, 5 left out, 3 copies from label 10, A4 21, outlines | 285 of 285, 0.042 mm | 285 of 285, 0.042 mm |
+| 8 rows, 1 left out, size correction for 97 mm | 7 of 7, 0.021 mm | not tested |
+
+- A single label without a list, with outlines: no different dot at 300 dpi from the version before.
+- 2,000 rows: opening 0.2 s (.csv 0.01 s), all labels 0.6 s, after a change of a column 0.3 to 0.6 s, PDF of 96 pages 0.8 s and 1.6 MB. In the window 300 to 450 MB of memory.
+
 ### Barcodes (Barcode.cs)
 - ZXing.Net only gives the pattern. The bars are drawn as shapes.
 - Thinnest bar: EAN-13 and UPC-A 0.264 mm, Code 128 0.25 mm, QR square 0.4 mm. Bars are at least 10 mm high. If that doesn't fit, the result is `DoesNotFit` and nothing is drawn.
@@ -349,13 +365,29 @@ M5B, the size correction for a line of 97 mm. The printer is imitated: each page
 - The missing check digit is added (12 digits for EAN-13, 11 for UPC-A). Otherwise it is checked. Problems are a `BarcodeProblem`, not an exception.
 - All 4 kinds were read back at 300 dpi from every test PDF, also from the printed ones. With the thinnest bars, EAN-13 was read from a PDFsharp PDF and a printed one, the others from a PDFsharp PDF only.
 
-### Excel lists (ExcelList.cs)
-- Reads the first visible sheet of an .xlsx in the background. Problems are a `ListProblem`, not an exception.
-- `ListCell.Text` is what Excel shows, but with all digits. `ListCell.GetBarcode` gives the value for a barcode.
-- A barcode that is a number and too short gives `DigitsMissing`. That includes an EAN-13 of 12 digits: a lost zero and a missing check digit look the same. As text, 12 digits get their check digit.
+### Reading lists (ExcelList.cs, CsvList.cs, ListOpening.cs, DroppedFiles.cs)
+- Reads the first visible sheet of an .xlsx or .xlsm, or a .csv or .txt, in the background and with Cancel. Problems are a `ListProblem`, not an exception. .xls and files with a password have the same message: both are the same kind of file.
+- Limits: 2,000 rows, 100 columns, 20 MB, and 100 MB unpacked for .xlsx. The unpacked size is read before the file is opened.
+- `ListCell.Text` is what Excel shows, but with all digits. `ListCell.GetBarcode` gives the value for a barcode. Prices are never changed.
+- Dates in the short and long format of Windows are written with the format of the region. ClosedXML would put the month first.
+- 12 digits for an EAN-13 and 11 for a UPC-A give `DigitsMissing`, also as text: a lost zero and a missing check digit look the same. In "Type it" the check digit is still added.
 - If the cell has a number format such as 0000000000000, Excel shows the zeros, so they are used.
-- 16 digits or more as a number give `DigitsLost`: Excel keeps only 15.
+- 16 digits or more as a number, and text such as 8.9E+12, give `DigitsLost`: Excel keeps only 15.
+- CSV: UTF-8 and UTF-16 with and without BOM, else the Windows encoding of the region. Tab, semicolon or comma is found by itself. Quotes, line breaks in them, `sep=;` and `="0123"` are read. Everything stays text.
 - A file that is open in Excel can be read as it was last saved. Only a file that is fully locked gives `CannotOpen`. Tested with file locks: Excel is not on the test PC.
+- `Task.Run` gets the token too. Without it, Cancel put an error into the crash log.
+
+### List page (RowsView, ListRowView, LabelList.cs, ListPlan.cs, SourceSwitch)
+- `LabelSource` says whether the labels are typed or come from a list. The list stays while the user is in "Type it".
+- A `ListSlot` is a place on the label with a drop-down. The address has four, "First line" to "Fourth line", one below the other; empty cells are skipped.
+- Columns are found by the headings in `LabelList.HeadingsFor`, never one twice. Two columns with the same heading are left empty. What the app has found is looked for again for another design, what the user has chosen stays.
+- "OFFER" and "Before" always come from "Type it". Other words typed there can be chosen in the drop-down with "On all labels: ..."; a line below the table names them.
+- The type of the barcode changes by itself only if no row is right with the one that is set.
+- `LabelList.Check` makes all labels in the background, in parts of 150 ms. Next is off until all are checked.
+- Blocked: a barcode with missing or lost digits, a wrong one, one that doesn't fit, and a row with nothing. Too long, missing letters and an error in Excel are off, but the user can tick them. "Tick all" doesn't tick rows with a problem.
+- "Open again" finds columns by heading, and ticks by the same row, then by barcode or name, then by place.
+- `ShowList` empties the table before the columns change. The rows on the screen have the cells of the list before, and the app crashed when the new one had fewer columns.
+- "Change the look" opens the Look panel of the Edit step for all rows, with Previous row and Next row.
 
 ### Command-line builds
 In PowerShell, in the folder with LabelMakerPro.csproj:
@@ -434,6 +466,17 @@ When saved labels, My labels or anything in `LabelFile` changes, in the Release 
 - [ ] Damaged files (cut off, empty, null, a list, wrong sheet, unknown design, no name, only zeros), a newer version, a missing and a damaged picture, a file that can't be written.
 - [ ] 100 labels: time to open, scrolling, search, small and large window.
 - [ ] Keyboard only.
+
+When lists change, in the Release packaged copy with made-up lists:
+- [ ] 1, 8, 100, 2,000 and 2,001 rows, .xlsx and .csv in all encodings, no headings, empty rows and columns, formulas, dates, currency signs, Hindi, Telugu, Arabic and Chinese.
+- [ ] Barcodes: text, number, zero lost, 8.9E+12, 16 digits, wrong last digit, empty.
+- [ ] 8 and 100 rows, 3 copies, rows left out, a half-used sheet: every label has the values of its own row, in the PDF and printed.
+- [ ] Lists with more and fewer columns and other designs after each other. The app crashed there once.
+- [ ] Damaged, locked, empty, too large, password and .xls. Cancel. Drop with `DropAsync` only.
+- [ ] Open again with changed, new and missing rows and columns.
+- [ ] Save, restart, open and print without the Excel file. No path in the label file, no list contents in crash.log.
+- [ ] Two saved labels with other numbers of labels, outlines on, one after the other: each has its own number.
+- [ ] Keyboard only: drop-downs, arrows in the table, Space for the tick.
 
 When the rating card changes, with a changed clock and without the real Store and email app:
 - [ ] Not after 1 and 2 jobs, 2 seconds after the third. Not after 9 more jobs, not before 14 days, not a fourth time.

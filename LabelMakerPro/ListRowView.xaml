@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="LabelMakerPro.ListRowView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabelMakerPro"
+    IsTabStop="False">
+
+    <Grid BorderBrush="{ThemeResource LineBrush}" BorderThickness="0,0,0,1">
+        <!-- Only behind a row with a problem. -->
+        <Border x:Name="WarningFill" Background="{ThemeResource SoftWarningBrush}" Visibility="Collapsed" />
+        <Grid HorizontalAlignment="Left">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" MinHeight="37" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <!-- The cells are made in code. The space bar works on the whole row, so Tab doesn't stop at the tick. -->
+            <Grid x:Name="Cells">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="44" />
+                </Grid.ColumnDefinitions>
+                <CheckBox
+                    x:Name="Tick"
+                    MinWidth="0"
+                    Margin="12,0,0,0"
+                    Padding="0"
+                    AllowFocusOnInteraction="False"
+                    AutomationProperties.Name="{x:Bind local:Messages.PrintRow}"
+                    Click="OnTick"
+                    IsTabStop="False" />
+            </Grid>
+            <Grid
+                x:Name="ReasonPart"
+                Grid.Row="1"
+                Margin="44,0,12,8"
+                HorizontalAlignment="Left"
+                ColumnSpacing="8"
+                Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon
+                    Margin="0,3,0,0"
+                    VerticalAlignment="Top"
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontSize="14"
+                    Foreground="{ThemeResource WarningTextBrush}"
+                    Glyph="&#xE7BA;" />
+                <TextBlock
+                    x:Name="ReasonText"
+                    Grid.Column="1"
+                    FontSize="14"
+                    Foreground="{ThemeResource WarningTextBrush}"
+                    TextWrapping="Wrap" />
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -25,8 +25,12 @@ namespace LabelMakerPro
     /// </summary>
     public sealed partial record LabelFile
     {
-        /// <summary>Make it higher when an older app could not read the file any more.</summary>
-        public const int NewestVersion = 1;
+        /// <summary>Make it higher when an older app could not read the file any more, and only for the files that need it.</summary>
+        public const int NewestVersion = 2;
+
+        // An older app would open a label with a list without its rows, and lose them when it saves.
+        private const int VersionWithList = 2;
+        private const int VersionWithoutList = 1;
 
         public const int MaxNameLength = 60;
 
@@ -43,10 +47,10 @@ namespace LabelMakerPro
             // PageWidth, Count and others are calculated.
             IgnoreReadOnlyProperties = true,
             RespectNullableAnnotations = true,
-            Converters = { new JsonStringEnumConverter(), new ColourConverter() },
+            Converters = { new JsonStringEnumConverter(), new ColourConverter(), new SavedRowConverter() },
         };
 
-        public int Version { get; init; } = NewestVersion;
+        public int Version { get; init; } = VersionWithoutList;
         public required string Name { get; init; }
 
         /// <summary>When the label was last changed. A new name doesn't count.</summary>
@@ -63,8 +67,15 @@ namespace LabelMakerPro
 
         public required LabelSheet Sheet { get; init; }
 
-        /// <summary>How many labels to print. Null for one full sheet.</summary>
+        /// <summary>How many labels to print. Null for one full sheet. A list has its own number of copies.</summary>
         public int? Count { get; init; }
+
+        /// <summary>Null if no list was open.</summary>
+        public SavedList? List { get; init; }
+
+        /// <summary>The labels are made from the list, and not from the typed words.</summary>
+        [JsonIgnore]
+        public bool UsesList => List is { IsUsed: true };
 
         public LabelDesign GetDesign() => LabelDesign.All.First(design => design.Kind == Design);
 
@@ -96,7 +107,7 @@ namespace LabelMakerPro
             Name.Length is > 0 and <= MaxNameLength && Enum.IsDefined(Design) && Enum.IsDefined(BarcodeKind)
             && Words.All(pair => Enum.IsDefined(pair.Key) && pair.Value is { Length: <= MostLetters })
             && Looks.All(pair => Enum.IsDefined(pair.Key) && pair.Value is not null && IsRightLook(pair.Value))
-            && Count is null or (>= 1 and <= LabelJob.MostLabels) && IsRightSheet(Sheet);
+            && Count is null or (>= 1 and <= LabelJob.MostLabels) && IsRightSheet(Sheet) && List is null or { IsRight: true };
 
         private static bool IsRightLook(SavedLook look) =>
             Enum.IsDefined(look.Place) && Enum.IsDefined(look.PictureSize) && (look.Picture is null || LabelImage.IsName(look.Picture))
@@ -113,8 +124,11 @@ namespace LabelMakerPro
         // ---- From the steps and back ----
 
         /// <summary>What the user has in the four steps now. The pictures must have their copies: see <see cref="LabelImage.Keep"/>.</summary>
-        public static LabelFile Make(string name, LabelDesign design, LabelWords words, LabelLooks looks, LabelSheet sheet, int? count) => new()
+        /// <param name="copies">Of each row of the list.</param>
+        public static LabelFile Make(
+            string name, LabelDesign design, LabelWords words, LabelLooks looks, LabelSheet sheet, int? count, LabelSource source, int copies) => new()
         {
+            Version = source.List is null ? VersionWithoutList : VersionWithList,
             Name = name,
             Changed = DateTimeOffset.UtcNow,
             Design = design.Kind,
@@ -125,6 +139,7 @@ namespace LabelMakerPro
                 .ToDictionary(kind => kind, kind => Save(looks[kind])),
             Sheet = sheet,
             Count = count,
+            List = source.List is { } list ? SavedList.Make(list, source.UsesList, copies) : null,
         };
 
         private static SavedLook Save(LabelLook look) => new()
