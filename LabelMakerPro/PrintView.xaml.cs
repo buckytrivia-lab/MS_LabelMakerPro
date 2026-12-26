@@ -336,7 +336,7 @@ namespace LabelMakerPro
             PrintOutcome outcome;
             try
             {
-                if (!await PrintReminder.MayGoOnAsync(size)) return;
+                if (!await PrintReminder.MayGoOnAsync(size, sheet.Paper)) return;
                 outcome = await SheetPrinter.PrintAsync(App.MainWindow!, sheet, count, page => XamlPage.Make(getPage(page)), page =>
                 {
                     if (count < ManyPages) return;
@@ -410,7 +410,7 @@ namespace LabelMakerPro
             Note.Hide();
             try
             {
-                if (!await PrintReminder.MayGoOnAsync(size)) return;
+                if (!await PrintReminder.MayGoOnAsync(size, sheet.Paper)) return;
                 if (await PickAsync(job is null ? Messages.TestPageFileName(sheet) : FileNames.For(_design, _words)) is not { } path) return;
 
                 using var cancel = new CancellationTokenSource();

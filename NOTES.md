@@ -159,6 +159,7 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Before the print window and before the save window, for labels and for the test page. One setting for all, `HidePrintReminder`, with a switch in Settings.
 - The box "Don't show this again" counts only with Continue.
 - Continue has the focus. Windows would choose the box, and a Space that was meant for the button before would tick it.
+- The line about Custom has the full size of the sheet's paper, 210 x 297 mm or 8.5 x 11 in (`Messages.OnlyCustom`): some printers ask for a width and a height there instead of a percentage. Not tried on such a printer yet.
 - With a size correction it has other words and no drawing: Actual size or 100% would be wrong then. The same for the blue note, the message after saving a PDF and the text about the test page.
 - The Print step is busy while it is open, so the rating card can't come.
 

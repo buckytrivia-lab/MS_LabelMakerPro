@@ -529,7 +529,11 @@ namespace LabelMakerPro
         // The reminder before a print and a PDF.
         public const string PrintSizeTitle = "Print at the real size";
         public const string ChooseRealSize = "Choose Actual size, 100% or Normal-size.";
-        public const string OnlyCustom = "Only Custom? Choose it and type 100.";
+
+        /// <summary>Some printers ask for a percentage under Custom, others for a width and a height.</summary>
+        public static string OnlyCustom(PaperSize paper) =>
+            $"Only Custom? Type 100%, or the full paper size: {(paper == PaperSize.A4 ? "210 x 297 mm" : "8.5 x 11 in")}.";
+
         public const string DontFit = "Don't choose Fit to page or Fit to width. They make the labels smaller.";
         public const string ActualSize = "Actual size";
         public const string FitToPage = "Fit to page";

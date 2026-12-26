@@ -19,7 +19,8 @@ namespace LabelMakerPro
 
         /// <summary>Shows the reminder if it is on.</summary>
         /// <param name="size">With a correction the user needs other words: 100 % would be wrong then.</param>
+        /// <param name="paper">Some printers ask for its width and height.</param>
         /// <returns>False if the user has cancelled. Then nothing may be printed or saved.</returns>
-        public static async Task<bool> MayGoOnAsync(PrintSize size) => !IsOn || await PrintSizeDialog.AskAsync(size);
+        public static async Task<bool> MayGoOnAsync(PrintSize size, PaperSize paper) => !IsOn || await PrintSizeDialog.AskAsync(size, paper);
     }
 }
