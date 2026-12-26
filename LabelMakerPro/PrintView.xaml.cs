@@ -29,6 +29,9 @@ namespace LabelMakerPro
         private SheetMove? _move;
         private bool _isFilling;
 
+        // The correction for a printer that changes the size of the page.
+        private PrintSize _size = PrintSize.Off;
+
         // What the user wants to print, also while the text in the box is wrong. Null for one full sheet.
         private int? _wanted;
 
@@ -106,6 +109,7 @@ namespace LabelMakerPro
             RightBox.Text = Numbers.WriteMove(move.Right);
             DownBox.Text = Numbers.WriteMove(move.Down);
             _isFilling = false;
+            ShowSize();
             Check();
             PlacePreview();
         }
@@ -140,6 +144,7 @@ namespace LabelMakerPro
             var isSaved = _move is not { } move || SheetMove.Save(_sheet, move);
             ShowMoveError(_move is null ? Messages.TypeMove(SheetMove.Most)
                 : Job is { IsOverEdge: true } ? Messages.OverTheEdge
+                : Job is { } job && job.IsTooLargeWith(_size) ? Messages.TooLargeWithSize
                 : isSaved ? "" : Messages.MoveNotSaved);
             ShowPage();
         }
@@ -153,6 +158,49 @@ namespace LabelMakerPro
         }
 
         private void OnOutlines(object sender, RoutedEventArgs e) => Check();
+
+        // ---- The size correction ----
+
+        private void ShowSize()
+        {
+            _size = PrintSize.Saved;
+            SizePart.Visibility = _size.IsOn ? Visibility.Visible : Visibility.Collapsed;
+            SizeText.Text = _size.IsOn ? Messages.SizeIsCorrected(_size) : "";
+            SizeToChoose.Text = Messages.SizeToChoose(_size);
+        }
+
+        private async void OnLineIsWrong(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+
+            _turn++;
+            if (await LineDialog.AskAsync(_size) is not { } line) return;
+            if (PrintSize.IsRight(line)) Note.ShowGood(Messages.SizeRight, Messages.SizeRightText);
+            else if (_size.After(line) is { } size)
+                ChangeSize(size, size.IsOn ? Messages.SizeCorrected : Messages.SizeRight, size.IsOn ? Messages.SizeCorrectedText : Messages.SizeNoLongerNeeded);
+        }
+
+        private void OnSizeOff(object sender, RoutedEventArgs e)
+        {
+            if (_isBusy) return;
+
+            var before = _size;
+            ChangeSize(PrintSize.Off, Messages.SizeOff, Messages.SizeOffText, Messages.TurnOnAgain, () =>
+            {
+                if (!_isBusy) ChangeSize(before, Messages.SizeCorrected, Messages.SizeIsCorrected(before));
+            });
+            // The button is gone now.
+            LineButton.Focus(FocusState.Programmatic);
+        }
+
+        private void ChangeSize(PrintSize size, string title, string text, string? button = null, Action? action = null)
+        {
+            var isSaved = PrintSize.Save(size);
+            ShowSize();
+            Check();
+            if (isSaved) Note.ShowGood(title, text, button, action);
+            else Note.ShowWrong(title, Messages.MoveNotSaved);
+        }
 
         // ---- The sheet ----
 
@@ -252,22 +300,43 @@ namespace LabelMakerPro
             Grid.SetRow(PageWords, isBeside ? 0 : 1);
         }
 
+        /// <summary>What goes to the printer or into a PDF. It doesn't change any more, whatever the user does meanwhile.</summary>
+        /// <param name="GetPage">A page from 1, with the size correction. The preview on the screen has it without.</param>
+        /// <param name="Job">Null for the test page.</param>
+        private sealed record Output(LabelSheet Sheet, PrintSize Size, int Count, Func<int, PageDrawing> GetPage, LabelJob? Job);
+
+        private Output? LabelOutput => Job is { } job ? MakeOutput(job.Sheet, job.PageCount, job.GetPage, job) : null;
+
+        private Output? TestOutput
+        {
+            get
+            {
+                if (_move is not { } move) return null;
+                var page = TestPage.Make(_sheet, move, _size);
+                return MakeOutput(_sheet, 1, _ => page, null);
+            }
+        }
+
+        private Output MakeOutput(LabelSheet sheet, int count, Func<int, PageDrawing> getPage, LabelJob? job)
+        {
+            var size = _size;
+            return new(sheet, size, count, page => size.PutOn(getPage(page)), job);
+        }
+
         // ---- Printing ----
 
-        public Task PrintAsync() => Job is { } job
-            ? PrintAsync(job.Sheet, job.PageCount, job.GetPage, job)
-            : Task.CompletedTask;
+        public Task PrintAsync() => PrintAsync(LabelOutput);
 
-        /// <param name="job">Null for the test page.</param>
-        private async Task PrintAsync(LabelSheet sheet, int count, Func<int, PageDrawing> getPage, LabelJob? job)
+        private async Task PrintAsync(Output? output)
         {
-            if (_isBusy) return;
+            if (_isBusy || output is not var (sheet, size, count, getPage, job)) return;
 
             SetBusy(true);
             Note.Hide();
             PrintOutcome outcome;
             try
             {
+                if (!await PrintReminder.MayGoOnAsync(size)) return;
                 outcome = await SheetPrinter.PrintAsync(App.MainWindow!, sheet, count, page => XamlPage.Make(getPage(page)), page =>
                 {
                     if (count < ManyPages) return;
@@ -286,11 +355,11 @@ namespace LabelMakerPro
                     if (job is not null) FinishedJobs.Add(job.Count);
                     if (!outcome.IsPaperRight && outcome.Paper is { } paper)
                         Note.ShowWrong(Messages.WrongPaperTitle, Messages.WrongPaperAfter(sheet.Paper, paper));
-                    else if (job is not null && outcome.Printable is { } printable && job.IsCutBy(printable))
+                    else if (job is not null && outcome.Printable is { } printable && job.IsCutBy(size.OnPaper(printable, sheet)))
                         Note.ShowWrong(Messages.Sent, Messages.EdgeCut);
                     else
                     {
-                        Note.ShowGood(Messages.Sent, job is null ? Messages.AboutHolding : "");
+                        Note.ShowGood(Messages.Sent, job is null ? Messages.AboutTestPrint(size) : "");
                         if (job is not null) AskForRating();
                     }
                     break;
@@ -307,8 +376,7 @@ namespace LabelMakerPro
 
             async void SaveInstead()
             {
-                if (job is null) await SaveTestPageAsync();
-                else await SaveAsync();
+                await SaveAsync(job is null ? TestOutput : LabelOutput);
             }
         }
 
@@ -321,43 +389,29 @@ namespace LabelMakerPro
 
         private async void OnTestPage(object sender, RoutedEventArgs e)
         {
-            if (_isBusy || _move is not { } move) return;
+            if (_isBusy || TestOutput is not { } output) return;
 
-            var choice = await Dialogs.ChooseAsync(Messages.PrintTestPage, Messages.TestPageText, Messages.Print, Messages.SaveAsPdf);
-            if (choice == 1)
-            {
-                var sheet = _sheet;
-                await PrintAsync(sheet, 1, _ => TestPage.Make(sheet, move), null);
-            }
-            else if (choice == 2) await SaveTestPageAsync();
+            var choice = await Dialogs.ChooseAsync(Messages.PrintTestPage, Messages.TestPageText(_size), Messages.Print, Messages.SaveAsPdf);
+            if (choice == 1) await PrintAsync(output);
+            else if (choice == 2) await SaveAsync(output);
             // It was off for a moment, and lost the keyboard. Nothing happens if the user is on another step now.
             TestPageButton.Focus(FocusState.Programmatic);
         }
 
         // ---- Saving ----
 
-        public async Task SaveAsync()
-        {
-            if (Job is { } job)
-                await SaveAsync(FileNames.For(_design, _words), job.PageCount, Enumerable.Range(1, job.PageCount).Select(job.GetPage), job.Count);
-        }
+        public Task SaveAsync() => SaveAsync(LabelOutput);
 
-        private async Task SaveTestPageAsync()
+        private async Task SaveAsync(Output? output)
         {
-            if (_move is { } move) await SaveAsync(Messages.TestPageFileName(_sheet), 1, new List<PageDrawing> { TestPage.Make(_sheet, move) }, labels: 0);
-        }
-
-        /// <param name="pages">They are made in the background, one after the other.</param>
-        /// <param name="labels">How many labels are on them. 0 for the test page.</param>
-        private async Task SaveAsync(string name, int count, IEnumerable<PageDrawing> pages, int labels)
-        {
-            if (_isBusy) return;
+            if (_isBusy || output is not var (sheet, size, count, getPage, job)) return;
 
             SetBusy(true);
             Note.Hide();
             try
             {
-                if (await PickAsync(name) is not { } path) return;
+                if (!await PrintReminder.MayGoOnAsync(size)) return;
+                if (await PickAsync(job is null ? Messages.TestPageFileName(sheet) : FileNames.For(_design, _words)) is not { } path) return;
 
                 using var cancel = new CancellationTokenSource();
                 Note.ShowBusy(Messages.Saving, cancel.Cancel);
@@ -366,11 +420,12 @@ namespace LabelMakerPro
                     // The last ones can come after the end.
                     if (_isBusy) Note.SetProgress(page, count);
                 });
-                await PdfFile.SaveAsync(path, pages, ((IProgress<int>)progress).Report, cancel.Token);
-                Note.ShowGood(Messages.Saved, Messages.PrintPdfRight, Messages.ShowInFolder, () => _ = ShowFolderAsync(path));
-                if (labels > 0)
+                // The pages are made in the background, one after the other.
+                await PdfFile.SaveAsync(path, Enumerable.Range(1, count).Select(getPage), ((IProgress<int>)progress).Report, cancel.Token);
+                Note.ShowGood(Messages.Saved, Messages.AboutPdf(size), Messages.ShowInFolder, () => _ = ShowFolderAsync(path));
+                if (job is not null)
                 {
-                    FinishedJobs.Add(labels);
+                    FinishedJobs.Add(job.Count);
                     AskForRating();
                 }
             }
@@ -419,7 +474,7 @@ namespace LabelMakerPro
         {
             _isBusy = isBusy;
             if (isBusy) _turn++;
-            TestPageButton.IsEnabled = !isBusy;
+            TestPageButton.IsEnabled = LineButton.IsEnabled = SizeOffButton.IsEnabled = !isBusy;
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }

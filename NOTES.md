@@ -54,7 +54,7 @@
 - Scroll bars stay visible: see the style in Styles.xaml. `ScrollBars` draws them when a smaller window or more content makes them necessary: WinUI alone would wait for the first scrolling.
 
 ### Settings file (AppSettings.cs)
-- `settings.json` in LocalState, beside crash.log. In it: theme, units, last list and sheet, place of the window, own sizes in millimetres, the move of each sheet, the number of finished jobs and of the labels on them, and what is known about the rating card.
+- `settings.json` in LocalState, beside crash.log. In it: theme, units, last list and sheet, place of the window, own sizes in millimetres, the move of each sheet, the size correction, whether the print size reminder is off, the number of finished jobs and of the labels on them, and what is known about the rating card.
 - Deleting an own size keeps its move: a saved label can still have that sheet.
 - Every change reads the file again, changes one thing and writes it at once, through `settings.json.new`. So two open windows don't undo each other's changes.
 - Damaged file: it is copied to `settings.damaged.json` (over an older copy) and the app starts without settings. If only some own sizes are wrong, those are dropped and the rest is kept.
@@ -149,10 +149,28 @@ US Letter, 8.5 x 11 in, here in inches (the code turns them into mm):
 - Moves: -10 to 10 mm. A wrong number in any box turns Print and Save as PDF off. Moving a part of a label off the paper is only a warning.
 - Outlines are 0.2 mm and dark grey, exactly on the edge of the label. Off at the start.
 - `LabelJob.HasColourAtSide`: a coloured part, a picture or a border is less than 6 mm from the left or right side of the paper, with the moves. Then one quiet line says that a thin white strip may show. White parts, words, barcodes and "Print outlines" don't count.
-- Test page: the middles of the outer marks are exactly 100 mm apart. The help text is on the page too. Not counted as a finished job.
+- Test page: the middles of the outer marks are exactly 100 mm apart. The help text is on the page too. Not counted as a finished job. With a size correction it has other words and says how large the correction is.
+- `PrintView.Output` is what goes to the printer or into a PDF. `MakeOutput` makes it for labels and for the test page.
 - `PdfFile` makes the PDF in memory, writes it beside the target as `<guid>.tmp` and then gives it its name. It looks first if the target is free. After Cancel or an error the empty file from the save window is removed.
 - Windows itself refuses a folder without rights in the save window. The app's own message comes for a file that can't be replaced.
 - Drawing the preview: 0.13 s with 80 labels. An own size with 2,000 tiny labels takes 8 seconds.
+
+### Print size reminder (PrintReminder.cs, PrintSizeDialog)
+- Before the print window and before the save window, for labels and for the test page. One setting for all, `HidePrintReminder`, with a switch in Settings.
+- The box "Don't show this again" counts only with Continue.
+- Continue has the focus. Windows would choose the box, and a Space that was meant for the button before would tick it.
+- With a size correction it has other words and no drawing: Actual size or 100% would be wrong then. The same for the blue note, the message after saving a PDF and the text about the test page.
+- The Print step is busy while it is open, so the rating card can't come.
+
+### Size correction (PrintSize.cs, LineDialog)
+- For printers that always make the page smaller or larger. The user types the length of the 100 mm line on the test page, 85 to 110 mm. 99.8 to 100.2 is right.
+- Factor = factor before x 100 / length, 0.90 to 1.15 in total. If the total is within 0.2 % of 1, the correction is turned off.
+- The length must come from a test page that was printed with the correction that is on now. The dialog says so, and the test page says which one it has. The app can't check it: typing 97 twice for the same page corrects twice.
+- `PutOn` makes every `PageItem` larger or smaller around the middle of the page, with its lines and letters. The moves are in the page already, so they grow too: 2.0 mm is 2.06 mm in the PDF and 2.0 mm on the paper.
+- Barcodes: on the paper the bars have the width that `Barcode` gave them, so whole printer dots stay whole and nothing is below the smallest bar. In the PDF itself the bars are larger or smaller by the factor.
+- Without a correction `PutOn` gives back the same page.
+- `LabelJob.IsTooLargeWith`: the outer labels don't fit on the larger page. Then the box with the moves says so. With 3.1 % this happens on the sheet of 8 from about 1.5 mm to the side.
+- `OnPaper` turns the part that the printer can reach into places on the paper, for `IsCutBy`. How real drivers report that part when they shrink the page is not known.
 
 ### Picture (LabelImage.cs, PictureMark.cs)
 - PNG, JPG and BMP, by content and not by file name. At most 100 MB and 400 million dots. Files with a missing end are refused, because Windows would show half a picture.
@@ -271,6 +289,8 @@ This is without a real printer. Paper feeding adds its own error.
 
 **On real paper** (December 2026, by the user): the test page of the A4 sheet of 8, printed at a print shop at 100 %. Real stickers have the same size as the printed boxes, and the barcodes were read from a photo. That printer left about 5 mm at the left and right side of the paper white, so the outer label edges were missing.
 
+**On real label sheets** (26 December 2026, by the user): "Print shop 2 - real labels.pdf" on a sheet of 8 labels. The barcodes read well. The Canon printer at the shop was set to "Fit to page" and made the page about 3 % smaller: the top row was about 4 mm too low and the bottom row about 4 mm too high. It offered only "Fit to page", "Fit to width" and "Custom". That is why there are a reminder and a size correction.
+
 M3A, the nine designs on the sheet of 21, with normal and with very long words (21 different labels, 115 texts and barcodes, edges of the ink at 600 dpi):
 
 | | Largest difference |
@@ -302,6 +322,21 @@ M4, through the Print step of the app, offer tag with EAN-13 and outlines, all 4
 - Each of the first four: a full sheet from label 1, from label 5, 1 label at 5, and 40 labels from 5 on 2 to 6 sheets. All barcodes were read from every label, and the places without a label are empty.
 - Test page of the sheet of 8, saved / printed: 0.023 / 0.036 mm.
 - 2,000 labels with a picture (0.2 MB) and a barcode on 250 pages: PDF in about 1 second, 2.2 MB, with the picture in it once. All 2,000 barcodes were read. Printing 250 pages without a picture takes about 50 seconds with Microsoft Print to PDF, and the window can be used meanwhile.
+
+M5B, the size correction for a line of 97 mm. The printer is imitated: each page of the PDF is drawn at 97 % around its middle, at 600 dpi. Full sheets with outlines, all edges of all labels, limit 0.3 mm:
+
+| Sheet | Largest difference | Moved 2.0 right and 1.0 up | 100 mm line | Barcodes read |
+|-|-|-|-|-|
+| A4 8 | 0.038 mm | 0.038 mm | 100.02 mm | 8 of 8 |
+| A4 21 | 0.032 mm | 0.032 mm | 100.02 mm | 21 of 21 |
+| A4 65 | 0.044 mm | 0.039 mm | 100.02 mm | 65 of 65 |
+| US Letter 30 | 0.021 mm | 0.017 mm | 100.00 mm | 30 of 30 |
+
+- With the move, the right edge of the last column of A4 8, A4 65 and US Letter 30 is no longer on the page and was not measured. The app warns about it.
+- Printed with Microsoft Print to PDF, A4 8: 0.038 mm, line 100.02 mm.
+- A second correction on top (97, then 99), A4 8 at 96.03 %: 0.036 mm, line 100.02 mm. A line of 103 mm, at 103 %: 0.027 mm.
+- Narrowest bar on the paper: 0.265 mm (A4 65 and US Letter 30), the same as without a correction. The smallest allowed one is 0.264 mm.
+- Correction off: the PDFs of all four sheets and their test pages are the same as from the version before, byte for byte except dates and ids.
 
 ### Barcodes (Barcode.cs)
 - ZXing.Net only gives the pattern. The bars are drawn as shapes.
@@ -382,6 +417,12 @@ When the Print step, `SheetPrinter`, `PdfFile` or the page code change:
 - [ ] Keyboard only: the preview with the arrows, page buttons, and where the focus is after printing and saving.
 - [ ] The line about the side of the paper: offer tag on A4 8 yes; plain address on A4 8 and offer tag on A4 21 no.
 - [ ] All four buttons at the bottom fit at 900 x 600, also with 2,000 labels.
+- [ ] The reminder before Print, Save as PDF and both ways of the test page: Continue, Cancel, Esc, "Don't show this again", the switch in Settings, a restart, never together with the rating card.
+
+When `PrintSize`, `PutOn` or a `PageItem` changes:
+- [ ] A line of 97 mm: the PDFs of A4 8, 21, 65 and US Letter 30 and their test pages, drawn at 97 % around the middle. Edges within 0.3 mm, the line 100 mm, barcodes read back. Also moved 2.0 right and 1.0 up, and printed.
+- [ ] Correction off: the PDFs are the same as before, except dates and ids.
+- [ ] Empty, letters, 84.9, 110.1, a comma, 99.8, 100.2, 85 (more than the app can correct). A second correction, Turn off, Turn on again, a restart.
 
 When saved labels, My labels or anything in `LabelFile` changes, in the Release packaged copy:
 - [ ] All ten designs, each with a changed look, one with a picture, one in Telugu, one on an own size that is deleted afterwards. After a restart each has the same page items and the same PDF (without its dates and ids), and nothing is unsaved.

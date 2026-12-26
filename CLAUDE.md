@@ -31,9 +31,11 @@ Read this at the start of every session. Technical facts and test rules are in N
 - What the user changes is in a `LabelLook`, one for each design. Barcodes always stay black on white.
 - The user's picture is a `LabelImage`, a copy in the app's own folder. Call `Keep` before saving a label. Never delete a picture that a saved label can have. Never keep the path of the original file. The placeholder for a picture is never printed.
 - Prices are text: never change or calculate them.
-- Print with `SheetPrinter` and XAML shapes and text, never with an image of the page. Never scale a page to fit. Wrong paper has a warning in the print window, and another one afterwards if `IsPaperRight` is false.
+- Print with `SheetPrinter` and XAML shapes and text, never with an image of the page. Never scale a page to fit: the only change of size is the user's own `PrintSize`. Wrong paper has a warning in the print window, and another one afterwards if `IsPaperRight` is false.
 - What is printed comes only from a `LabelJob`, for the preview of the sheet, the print and the PDF. The stripes, "Used" and the label edges are only in `SheetPreview`, never in a `PageDrawing`.
 - "Move right" and "Move down" are a `SheetMove`, saved for each sheet. The test page (`TestPage`) uses them too.
+- The correction for printers that change the size of the page is a `PrintSize`, one for all sheets. Only `PrintSize.PutOn` puts it on a page, and only `PrintView.MakeOutput` calls it, for the printer, the PDF and the test page. The preview never has it. While it is on, the Print step always says so, and no text may tell the user to print at 100% (only `LineDialog` says to try it first).
+- Everything that prints or saves a PDF asks `PrintReminder.MayGoOnAsync` first.
 - Save PDFs with `PdfFile.SaveAsync`: in the background, and never half a file.
 - Count finished prints and PDFs only with `FinishedJobs.Add`, never test pages.
 - The rating card comes only through `RatingPrompt`, by `RatingRules`. Everybody sees both "Rate this app" and "Send feedback": never ask first if the user is happy, never offer anything for a rating. Feedback emails have only the app name and version.

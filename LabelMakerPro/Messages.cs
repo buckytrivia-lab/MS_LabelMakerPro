@@ -419,7 +419,7 @@ namespace LabelMakerPro
         public const string FixTheBoxes = "Please correct the boxes with a red text.";
 
         public static string FirstName(int number) => $"My size {number}";
-        public static string PutBack(string value) => $"Put back {value}";
+        public static string PutBack(string value) => value.Length > 0 ? $"Put back {value}" : "Empty this box";
         public static string BoxName(string header, bool inches) => $"{header}, in {(inches ? "inches" : "millimetres")}";
 
         public static string DeleteTitle(string name) => $"Delete “{name}”?";
@@ -472,7 +472,7 @@ namespace LabelMakerPro
         // The note about the print window has its important words in bold.
         public const string InPrintWindow = "In the print window, choose";
         public const string And = "and";
-        public const string FullSize = "100% size";
+        public static string SizeToChoose(PrintSize size) => size.IsOn ? "the same settings as for your test page" : "100% size";
 
         public static string PageOf(int page, int count) => $"Page {WholeNumber(page)} of {WholeNumber(count)}";
         public static string StartsAt(int label) => $"Printing starts at label {label}";
@@ -491,25 +491,86 @@ namespace LabelMakerPro
         public static string MoveName(string header) => $"{header}, in millimetres";
 
         // The test page.
-        public const string AboutHolding =
+        private const string AboutHolding =
             "Hold it behind your label sheet against the light. If the line is not exactly 100 mm, the page was made smaller: "
             + "choose Actual size or 100% and print again.";
-        public const string TestPageText = "Use plain paper for the test page. It shows the outlines of all labels and a line of 100 mm.\n\n" + AboutHolding;
+
+        private const string AboutHoldingCorrected =
+            "Hold it behind your label sheet against the light. If the line is not exactly 100 mm, click “" + LineIsWrong + "”.";
+
+        public static string AboutTestPrint(PrintSize size) => size.IsOn ? AboutHoldingCorrected : AboutHolding;
+
+        public static string TestPageText(PrintSize size) =>
+            $"Use plain paper for the test page. It shows the outlines of all labels and a line of 100 mm.\n\n{AboutTestPrint(size)}";
 
         public static string TestPageTitle(LabelSheet sheet) => $"Test page: {LabelsOnPaper(sheet)}, {LabelSize(sheet)}";
 
         /// <summary>The lines below the 100 mm line.</summary>
-        public static string[] OnTestPage(SheetMove move)
+        public static string[] OnTestPage(SheetMove move, PrintSize size)
         {
-            string[] lines =
-            [
-                "This line must be exactly 100 mm long.",
-                "Hold this page behind your label sheet against the light.",
-                "If the line is not exactly 100 mm, the page was made smaller:",
-                "choose Actual size or 100% and print again.",
-            ];
+            string[] lines = size.IsOn
+                ?
+                [
+                    "This line must be exactly 100 mm long.",
+                    "Hold this page behind your label sheet against the light.",
+                    SizeIsCorrected(size),
+                    "If the line is not exactly 100 mm, type its length in the app.",
+                ]
+                :
+                [
+                    "This line must be exactly 100 mm long.",
+                    "Hold this page behind your label sheet against the light.",
+                    "If the line is not exactly 100 mm, the page was made smaller:",
+                    "choose Actual size or 100% and print again.",
+                ];
             return move == default ? lines : [.. lines, $"Move right: {Numbers.WriteMove(move.Right)}. Move down: {Numbers.WriteMove(move.Down)}."];
         }
+
+        // The reminder before a print and a PDF.
+        public const string PrintSizeTitle = "Print at the real size";
+        public const string ChooseRealSize = "Choose Actual size, 100% or Normal-size.";
+        public const string OnlyCustom = "Only Custom? Choose it and type 100.";
+        public const string DontFit = "Don't choose Fit to page or Fit to width. They make the labels smaller.";
+        public const string ActualSize = "Actual size";
+        public const string FitToPage = "Fit to page";
+        public const string DontShowAgain = "Don't show this again";
+        public const string Continue = "Continue";
+        public const string SameSettings = "Use the same printer settings as for your test page.";
+        public const string OtherSettings = "With other settings, the labels will have the wrong size.";
+
+        // The size correction.
+        public const string LineIsWrong = "The line is not 100 mm";
+        public const string LineTitle = "How long is the line on your test page?";
+        public const string LineLength = "Length in mm";
+        public const string AboutLine =
+            "First try Actual size or 100% in your printer settings. Use this only if your printer does not have it.";
+        public const string CorrectSize = "Correct the size";
+        public const string TurnOff = "Turn off";
+        public const string TurnOnAgain = "Turn on again";
+        public const string SizeRight = "Your printer prints at the right size";
+        public const string SizeRightText = "Nothing needs to change.";
+        public const string SizeNoLongerNeeded = "The size correction is off now. Your printer doesn't need it any more.";
+        public const string SizeCorrected = "The size is corrected";
+        public const string SizeCorrectedText = "Print the test page again with the same printer settings. The line should now be 100 mm.";
+        public const string SizeOff = "The size correction is off";
+        public const string SizeOffText = "Choose Actual size or 100% when you print.";
+        public const string TooLargeWithSize =
+            "With the size correction, the outer labels go over the edge of the page. That part will not be printed.";
+        public const string TooMuchToCorrect =
+            "This is more than the app can correct. Measure the line again, or look for another size in your printer settings.";
+
+        public static readonly string TypeLine = $"Type a number from {PrintSize.ShortestLine:0} to {PrintSize.LongestLine:0}, such as 97 or 97.5.";
+
+        /// <summary>"3.1% larger".</summary>
+        private static string Change(PrintSize size) =>
+            $"{(Math.Abs(size.Factor - 1) * 100).ToString("0.0", CultureInfo.InvariantCulture)}% {(size.Factor > 1 ? "larger" : "smaller")}";
+
+        public static string SizeIsCorrected(PrintSize size) =>
+            $"Everything is printed {Change(size)}, because your printer makes pages {(size.Factor > 1 ? "smaller" : "larger")}.";
+
+        /// <summary>The number is about the last test page, and the user may have an older one in the hand.</summary>
+        public static string LineWithCorrection(PrintSize size) =>
+            $"A correction is on: {Change(size)}. Measure a test page that you printed with it. The page says so below its line.";
 
         // Printing.
         public const string Sent = "Sent to the printer";
@@ -550,7 +611,12 @@ namespace LabelMakerPro
         public const string PdfFiles = "PDF file";
         public const string FileNameWithoutWords = "Labels";
         public const string Saved = "Saved";
-        public const string PrintPdfRight = "When you print this PDF, choose Actual size or 100%, not Fit to page.";
+        private const string PrintPdfRight = "When you print this PDF, choose Actual size, 100% or Normal-size, not Fit to page.";
+
+        public static string AboutPdf(PrintSize size) =>
+            size.IsOn ? $"This PDF is {Change(size)}. {SameSettingsForPdf}" : PrintPdfRight;
+
+        private const string SameSettingsForPdf = "Print it with the same printer settings as your test page.";
         public const string ShowInFolder = "Show in folder";
         public const string FolderNotOpened = "The folder can't be opened. It may have been moved or deleted.";
         public const string Saving = "Making your PDF";
@@ -575,6 +641,8 @@ namespace LabelMakerPro
         public const string ThemeDark = "Dark";
         public const string ThemeWindows = "Same as Windows";
         public const string UnitsForOwnSize = "Units for My own size";
+        public const string Printing = "Printing";
+        public const string ShowSizeReminder = "Show the print size reminder";
         public const string About = "About";
         public const string Licences = "Licences of the libraries used";
 

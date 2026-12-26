@@ -24,6 +24,11 @@
 - **Not tested in M3A:** a real printer, a real scanner, high contrast, large text in Windows, other screen scales, a real screen reader.
 - **Not tested in M3B:** a real printer, a real drag and drop, high contrast, large text in Windows, other screen scales, a real screen reader. Nobody who reads Hindi, Telugu, Chinese, Japanese or Arabic has checked the labels.
 - **Not tested in M4:** a real printer (also its margins, and the message about parts that it can't reach), a PC without a printer, a print that fails, a full disk, high contrast, large text in Windows, other screen scales, a real screen reader.
+- **Not tested in M5B:** a real printer with the size correction, a printer whose driver shrinks the page by itself, high contrast, large text in Windows, other screen scales, a real screen reader.
+- **The size correction can't check the page:** if the user measures an old test page, printed with another correction, the result is wrong. The words in the dialog and on the page are the only help.
+- **One size correction for all printers:** who prints at home and in a shop has to turn it off and on.
+- **Printers that shrink the page to one side** and not to its middle: the size is right then, but the user has to move the labels too.
+- **Number of labels after opening another label:** if "Print outlines" is on in the Print step and the user then opens another saved label, the number of the label before stays, instead of one full sheet. The new label then also counts as changed. Found in M5B, it is from M5. `PrintView.Reset` turns the switch off, and that reads the old number.
 - **Own sizes with very many labels:** with 2,000 tiny labels the window stands still for about 8 seconds each time the preview changes.
 - **Language fonts can be missing:** some come with Windows only for its languages. Then the message about missing letters is shown.
 - **Chinese characters** look a little different in Japanese and Chinese. The app chooses by the other letters and the languages of Windows, which can be wrong for a text of only such characters.
@@ -38,10 +43,10 @@
 - **Exact package versions** don't update by themselves. Look for security fixes before each release.
 - **Trimming and AOT are off**, so the package is larger.
 - **Only x64 is tested.** x86 and ARM64 are in the project but never built.
-- **Printers differ** in margins and scaling, so labels can be printed a little out of place. Only one real printer was tried, with one test page: see NOTES.md.
+- **Printers differ** in margins and scaling, so labels can be printed a little out of place. Only one print shop was tried, with a test page and a sheet of real labels: see NOTES.md.
 - **Wrong paper:** the warning in the print window doesn't stop the user from printing. It has to be seen with real printers too: some may report their paper sizes differently.
 - **Edge of the paper:** many printers can't reach the outer 4 to 6 mm. The outer labels start at 4.76 mm on the Letter sheet and at 4.65 mm on the A4 sheet of 8, so a line at their edge can be cut off. The Print step says it before if something coloured is there. After printing the app says it only if words, a barcode or a picture are there, and only as well as the printer reports its margins.
-- **Scaling by the printer driver:** "fit to page" in the driver's own settings is not visible to the app. The 100 mm line on a test page shows it.
+- **Scaling by the printer driver:** "fit to page" in the driver's own settings is not visible to the app. The reminder before printing warns about it, the 100 mm line on a test page shows it, and the size correction helps if the printer has no other setting.
 - **Thin barcodes** were read by software, not by a real scanner from paper. Label printers with 203 dpi are not tested.
 - **Large Excel files** are read into memory as a whole. There is no limit and no Cancel yet.
 - **ClosedXML and what it brings in** also have to be checked for security problems before each release.

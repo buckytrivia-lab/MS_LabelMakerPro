@@ -39,8 +39,13 @@ namespace LabelMakerPro
         /// <summary>The line around a label, for paper that is cut by hand and for the test page.</summary>
         public static OutlineItem Outline(LabelSheet sheet, MmRect place) => new(place, sheet.Shape, sheet.CornerRadius, OutlineWidth);
 
-        /// <summary>The correction moves a part of the labels off the paper.</summary>
-        public bool IsOverEdge => Places().Any(place => !IsInside(place, new(0, 0, Sheet.PageWidth, Sheet.PageHeight)));
+        /// <summary>The move puts a part of the labels off the paper.</summary>
+        public bool IsOverEdge => IsOutside(Sheet.Page);
+
+        /// <summary>The size correction makes the page so large that a part of the labels is not on it any more.</summary>
+        public bool IsTooLargeWith(PrintSize size) => size.Factor > 1 && IsOutside(size.OnPaper(Sheet.Page, Sheet));
+
+        private bool IsOutside(MmRect room) => Places().Any(place => !IsInside(place, room));
 
         // How far from the side of the paper a label has to start, so that no printer cuts its colours there. In millimetres.
         private const double SafeSide = 6;

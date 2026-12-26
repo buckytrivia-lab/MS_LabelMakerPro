@@ -6,7 +6,7 @@ namespace LabelMakerPro
     /// </summary>
     public static class TestPage
     {
-        private const double LineLength = 100;
+        private const double LineLength = PrintSize.Line;
         private const double LineWidth = 0.2;
 
         // In points.
@@ -19,7 +19,8 @@ namespace LabelMakerPro
         private const double ToText = 19.5;
         private const double TextStep = 4.4;
 
-        public static PageDrawing Make(LabelSheet sheet, SheetMove move)
+        /// <param name="size">Only for the words. <see cref="PrintSize.PutOn"/> comes later, as for labels.</param>
+        public static PageDrawing Make(LabelSheet sheet, SheetMove move, PrintSize size)
         {
             var items = new List<PageItem>();
             foreach (var number in Enumerable.Range(1, sheet.Count))
@@ -29,7 +30,7 @@ namespace LabelMakerPro
                 items.Add(Number(sheet, number, place));
             }
 
-            var texts = Messages.OnTestPage(move);
+            var texts = Messages.OnTestPage(move, size);
             var title = new TextItem(Messages.TestPageTitle(sheet), 0, 0, TitleSize, new(IsBold: true), TextSide.Centre);
             var lines = texts.Select(text => new TextItem(text, 0, 0, TextSize, Side: TextSide.Centre)).ToList();
             var width = lines.Append(title).Select(line => line.Width).Append(LineLength).Max() + 6;

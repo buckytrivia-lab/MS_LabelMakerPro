@@ -9,6 +9,9 @@ namespace LabelMakerPro
         public double Bottom => Y + Height;
 
         public MmRect Move(double right, double down) => this with { X = X + right, Y = Y + down };
+
+        /// <summary>Larger or smaller, around the top left corner of the page.</summary>
+        public MmRect Resize(double factor) => new(X * factor, Y * factor, Width * factor, Height * factor);
     }
 
     public enum LabelShape
@@ -42,6 +45,9 @@ namespace LabelMakerPro
 
         public double PageWidth => Paper == PaperSize.A4 ? 210 : 8.5 * 25.4;
         public double PageHeight => Paper == PaperSize.A4 ? 297 : 11 * 25.4;
+
+        /// <summary>The whole paper.</summary>
+        internal MmRect Page => new(0, 0, PageWidth, PageHeight);
 
         public required double LabelWidth { get; init; }
         public required double LabelHeight { get; init; }
