@@ -25,8 +25,8 @@
 - The csproj leaves out the parts of PDFsharp that the app does not use. Two of them have fonts inside.
 
 ### App name
-- `Messages.AppName` sets the window title, the title bar and the About text. Package.appxmanifest has the same name in DisplayName (twice) and Description.
-- The identity in Package.appxmanifest is still the one from the template. The Store values come in the packaging milestone.
+- `Messages.AppName` sets the window title, the title bar and the About text. Package.appxmanifest has the same name in the DisplayName of VisualElements, and the csproj in `AssemblyTitle` (for Task Manager). The DisplayName in Properties is the longer name in the Store.
+- The identity is that of the Store: see "Store packaging".
 
 ### Crash log (CrashLog.cs, adapted from PDFMergeSplit)
 - Packaged: `%LOCALAPPDATA%\Packages\<package family name>\LocalState\crash.log`. Not packaged: `%LOCALAPPDATA%\LabelMakerPro\crash.log`. Removing the app package also deletes the log.
@@ -318,6 +318,12 @@ This is without a real printer. Paper feeding adds its own error.
 
 **On real label sheets** (26 December 2026, by the user): "Print shop 2 - real labels.pdf" on a sheet of 8 labels. The barcodes read well. The Canon printer at the shop was set to "Fit to page" and made the page about 3 % smaller: the top row was about 4 mm too low and the bottom row about 4 mm too high. It offered only "Fit to page", "Fit to width" and "Custom". That is why there are a reminder and a size correction.
 
+**"Evening 3"** (26 December 2026, by the user): labels made 3.1 % larger for a printer that shrinks the page. On the printer of a second shop they came out too large, with "Fit to page" and with "Custom 100", because that printer does not make pages smaller.
+
+**"Evening 4"** (26 December 2026, by the user): normal size, no correction, printed with "Custom 100" on a real sheet of 8 labels. It fits: about 1 mm too high and about 0.5 mm too far left, which is the paper feed.
+
+The size correction, for printers that only offer "Fit to page", is still not proven on paper.
+
 M3A, the nine designs on the sheet of 21, with normal and with very long words (21 different labels, 115 texts and barcodes, edges of the ink at 600 dpi):
 
 | | Largest difference |
@@ -429,6 +435,43 @@ M7, the whole app through its own buttons, Release packaged copy. Every label ha
 - `ShowList` empties the table before the columns change. The rows on the screen have the cells of the list before, and the app crashed when the new one had fewer columns.
 - `ForgetRows` lets the rows on the screen go before the table gets others. Before M7 they were all kept: about 45 MB more with each list of 100.
 - "Change the look" opens the Look panel of the Edit step for all rows, with Previous row and Next row.
+
+### Store packaging (M8)
+| What | Value |
+|-|-|
+| Identity Name | `9643LATHEEF.LabelMakerProAddressBarcodePriceTags` |
+| Publisher | `CN=7D2BD755-42F6-4E53-B00B-430833949574` |
+| Publisher name | NovaCore Labs |
+| Name in the Store | Label Maker Pro (long dash) Address, Barcode & Price Tags |
+| Name in Windows | Label Maker Pro |
+| Package family name | `9643LATHEEF.LabelMakerProAddressBarcodePriceTags_205d87pq42dp8` |
+| Store ID | `9NJLMC5JV75G` |
+
+- These values are from Partner Center. Never change them. The name in the Store has a long dash and `&amp;` in the XML, so the manifest must stay UTF-8.
+- The only capability is `runFullTrust`, which every packaged desktop app needs. The template's `systemAIModels` and `PhoneIdentity` are gone.
+- Build the upload package in PowerShell, in the folder with LabelMakerPro.csproj:
+
+```
+& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" LabelMakerPro.csproj /restore /t:Rebuild /p:Configuration=Release /p:Platform=x64 /p:GenerateAppxPackageOnBuild=true /p:UapAppxPackageBuildMode=StoreUpload /p:AppxBundle=Never /p:AppxPackageSigningEnabled=false "/p:AppxPackageDir=$PWD\AppPackages\" /nr:false
+```
+
+- Upload `LabelMakerPro\AppPackages\LabelMakerPro_<version>_x64.msixupload` (git-ignored). The `_Test` folder beside it is not for the Store.
+- It is not signed: the Store signs it. Never make or install a certificate for it.
+- **Raise the version for an update:** `Version` in Package.appxmanifest, 1.0.1.0 after 1.0.0.0, and so on. The last number stays 0: the Store uses it. Settings shows the version of the package by itself.
+- The package needs the Windows App Runtime 2.7.2, which is a package of its own. .NET is in the package.
+- Left out: the AI and machine learning parts of the Windows App SDK (three `ExcludeAssets` lines in the csproj). Their versions are those that Microsoft.WindowsAppSDK 2.7.2 asks for: change them together with it.
+- `PathMap` in the csproj: otherwise the .dll has the path of the project in it, with the Windows user name.
+- No symbols file: `AppxSymbolPackageEnabled` and `MsPdbCmfExeFullpath` in the csproj. Making one needs mspdbcmf.exe from the C++ tools.
+- Test the package without a certificate: unzip the .msixupload and the .msix in it to a temp folder, give AppxManifest.xml another Identity Name, and register it. For the certification kit the name stays.
+- **Certification kit:** passed on 26 December 2026 with version 10.0.26100.9457 of the kit, package 1.0.0.0. All required tests passed. Of the optional ones only "Blocked executables" failed: it names files of .NET, the Windows App SDK and the Open XML SDK, and LabelMakerPro.exe, which is the small start program that .NET makes. Our own code is in LabelMakerPro.dll, which is not named.
+- To run it again: register the unzipped package, then in one administrator prompt `appcert.exe reset` and `appcert.exe test -packagefullname <full name> -reportoutputpath <folder>\report.xml`. The user clicks Yes. Run it again after every new build for the Store.
+
+### App icon (M8)
+- The images are in `Assets`: `AppIcon.ico` (.exe, window, taskbar), and the PNG files for Start, taskbar, tile, splash screen and Store. The csproj takes `Assets\*.png`, so a new PNG needs no change there. The manifest names them without scale. Nothing uses `AppIcon.png` yet.
+- **Replace the icon:** put files with the same names over the old ones and build again. Keep each below 204,800 bytes.
+- In the small sizes the label on the icon has fewer bars or none.
+- The small mark in the title bar is drawn in MainWindow.xaml and is not one of these files.
+- Background of the tile: transparent. Splash screen: #F3F5F9, the light `BackgroundBrush` in Theme.xaml.
 
 ### Command-line builds
 In PowerShell, in the folder with LabelMakerPro.csproj:

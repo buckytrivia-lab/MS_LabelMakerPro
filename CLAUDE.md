@@ -9,6 +9,13 @@ Read this at the start of every session. Technical facts and test rules are in N
 - Package versions are exact, never "*". Change one only when the user agrees.
 - One branch per milestone. Never merge or push unless the user says so.
 
+## Store package
+- The identity in Package.appxmanifest is that of the Store (NOTES.md, "Store packaging"). Never change it. Tests use a copy with an identity of its own.
+- Release x64 only, AppxBundle Never, not signed: the Store signs. Never make or install a certificate. `AppPackages` stays out of git.
+- The only capability is `runFullTrust`.
+- After every new build for the Store, the certification kit runs again. Only the user clicks Yes on the administrator prompt.
+- The csproj leaves out the parts of PDFsharp and the Windows App SDK that the app does not use (fonts, AI). When a library or its version changes, check what is in the package and update `Assets\Notices.txt`.
+
 ## Libraries
 - PDFsharp 6.2.4 (never upgrade), for PDFs
 - ZXing.Net 0.16.11, for barcode patterns
@@ -52,7 +59,7 @@ Read this at the start of every session. Technical facts and test rules are in N
 - Light theme is the default, dark is optional, accent is #0B5CBE.
 - All custom colours live in `Theme.xaml`, also those that the user can choose for a label, with the same keys for light, dark and high contrast. The colours printed on labels are there once, for every theme, and the code gets them through `LabelColours`. Styles are in `Styles.xaml`. No colours in pages or code.
 - The approved screens are in `design/`. Follow them. The folder is not in the app package.
-- All repeated user messages live in one place: `Messages.cs`, also the names and examples of the label fields. The app name is there and in Package.appxmanifest: change them together.
+- All repeated user messages live in one place: `Messages.cs`, also the names and examples of the label fields. The app name is there, in Package.appxmanifest (VisualElements) and in `AssemblyTitle` in the csproj: change them together.
 - Never use NumberBox or spin buttons. Number fields are plain TextBoxes with one X button that resets the value (`ResetBox`). Fields for the words on a label are a `WordBox`. `Numbers` reads them: "38.1", "38,1" and "2 5/8" are all right.
 - A row of RadioButtons that is made for arrow keys uses `OneTabStop`. A search box is a `FindBox`.
 - Messages about a print or a saved file are in a `NoteBar`, not in a dialog.

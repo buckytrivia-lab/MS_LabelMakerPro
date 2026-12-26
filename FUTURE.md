@@ -12,12 +12,9 @@
 - Excel lists: pictures from the list, several lists on one label, changing cells in the app, choosing the sheet of the file, a column for the number of copies.
 - A way to look at damaged label files, or to delete them. Until they are gone, no old picture copy is deleted.
 
-## For the packaging milestone
-- Store identity and publisher values in Package.appxmanifest.
+## After the first upload
 - Try "Rate this app" and "Send feedback" in the copy from the Store. Before that only their messages can be tested.
-- The template asks for the capability `systemAIModels`. The app doesn't use it: take it out.
-- Own icons instead of the template's. The app mark in the title bar is drawn in MainWindow.xaml.
-- Check `Assets\Notices.txt` against what is really in the package. The AI and ML parts of the Windows App SDK are in the build output but are not used: leave them out as in PDFMergeSplit, or add their notices.
+- If the code changes before the upload, build the package again and run the certification kit again (NOTES.md, "Store packaging").
 
 ## Not tested yet
 Everything else is in the test list in NOTES.md. High contrast, large text, screen scales of 125 and 150 %, names for screen readers, spoken messages and the first start in the US were tested in M7.
@@ -37,6 +34,7 @@ Everything else is in the test list in NOTES.md. High contrast, large text, scre
 - **Sheets differ between makers** by a few tenths of a millimetre. See the 30 labels on US Letter in NOTES.md.
 - **The size correction can't check the page:** if the user measures an old test page, printed with another correction, the result is wrong. The words in the dialog and on the page are the only help.
 - **One size correction for all printers:** who prints at home and in a shop has to turn it off and on.
+- **The size correction is not proven on paper.** It is for printers that only offer "Fit to page". The only try ("Evening 3", 3.1 % larger) was on a printer that does not make pages smaller, so the labels came out too large. A correction for one printer is wrong on another.
 - **Printers that shrink the page to one side** and not to its middle: the size is right then, but the user has to move the labels too.
 - **Language fonts can be missing:** some come with Windows only for its languages. Then the message about missing letters is shown.
 - **Chinese characters** look a little different in Japanese and Chinese. The app chooses by the other letters and the languages of Windows, which can be wrong for a text of only such characters.
@@ -49,7 +47,7 @@ Everything else is in the test list in NOTES.md. High contrast, large text, scre
 - **PDFsharp stays at 6.2.4**, so it gets no fixes from later versions.
 - **Exact package versions** don't update by themselves. Look for security fixes before each release.
 - **Trimming and AOT are off**, so the package is larger.
-- **Printers differ** in margins and scaling, so labels can be printed a little out of place. Only one print shop was tried, with a test page and a sheet of real labels: see NOTES.md.
+- **Printers differ** in margins and scaling, so labels can be printed a little out of place. On a real sheet of 8 they were about 1 mm too high and 0.5 mm too far left with Custom 100 ("Evening 4"): that is the paper feed. Only print shops were tried: see NOTES.md.
 - **Wrong paper:** the warning in the print window doesn't stop the user from printing. It has to be seen with real printers too: some may report their paper sizes differently.
 - **Edge of the paper:** many printers can't reach the outer 4 to 6 mm. The outer labels start at 4.76 mm on the Letter sheet and at 4.65 mm on the A4 sheet of 8, so a line at their edge can be cut off. The Print step says it before if something coloured is there. After printing the app says it only if words, a barcode or a picture are there, and only as well as the printer reports its margins.
 - **Scaling by the printer driver:** "fit to page" in the driver's own settings is not visible to the app. The reminder before printing warns about it, the 100 mm line on a test page shows it, and the size correction helps if the printer has no other setting.
