@@ -27,7 +27,6 @@ namespace LabelMakerPro
         private const int DrawSize = 2048;
         private const int MostKept = 2000;
 
-        private const int NotInFont = unchecked((int)0x80040200);
         private const int OutOfMemory = unchecked((int)0x8007000E);
 
         // After the chosen font. The fonts for Chinese characters are added in the order of the language.
@@ -119,14 +118,17 @@ namespace LabelMakerPro
             var figures = new List<LetterFigure>();
             double top = 0, bottom = 0;
             long x = 0;
+            var isMissing = false;
+            string? other = null;
             foreach (var run in order.Select(index => runs[index]))
             {
-                AddFigures(figures, run, (double)x / DrawSize, ref top, ref bottom);
+                var isDrawn = TryAddFigures(figures, run, (double)x / DrawSize, ref top, ref bottom) && !run.IsMissing;
+                if (!isDrawn) isMissing = true;
+                else if (run.Font.Name != face.Name) other ??= run.Font.Name;
                 for (var i = 0; i < run.Length; i++) widths[run.Start + i] = (double)run.Glyphs.LetterWidths[i] / DrawSize;
                 x += run.Glyphs.Widths.Sum();
             }
-            var other = runs.FirstOrDefault(run => run.Font.Name != face.Name && !run.IsMissing)?.Font.Name;
-            return new((double)x / DrawSize, -top, bottom, widths, figures, runs.Any(run => run.IsMissing), other);
+            return new((double)x / DrawSize, -top, bottom, widths, figures, isMissing, other);
         }
 
         private static List<(int Start, int Length, Analysis Analysis)> GetItems(string text, bool isRightToLeft)
@@ -214,25 +216,27 @@ namespace LabelMakerPro
                 var looks = new ushort[most];
                 var result = ScriptShape(Canvas, ref font.Cache, text, text.Length, most, ref analysis, codes, clusters, looks, out var count);
                 if (result == OutOfMemory && most < 100_000) continue;
-                if (result == NotInFont) return null;
-                Check(result);
+                // The script is not in the font, or Windows can't shape it. For some rare scripts, such as Adlam, it gives
+                // other errors than the documented one.
+                if (result < 0) return null;
 
                 Array.Resize(ref codes, count);
                 if (!isAnyway && codes.Contains((ushort)0)) return null;
                 var widths = new int[count];
                 var offsets = new Offset[count];
-                Check(ScriptPlace(Canvas, ref font.Cache, codes, count, looks, ref analysis, widths, offsets, out _));
+                if (ScriptPlace(Canvas, ref font.Cache, codes, count, looks, ref analysis, widths, offsets, out _) < 0) return null;
                 var letterWidths = new int[text.Length];
-                Check(ScriptGetLogicalWidths(ref analysis, text.Length, count, widths, clusters, looks, letterWidths));
+                if (ScriptGetLogicalWidths(ref analysis, text.Length, count, widths, clusters, looks, letterWidths) < 0) return null;
                 return new(codes, widths, offsets, letterWidths);
             }
         }
 
         // ---- Outlines ----
 
-        private static void AddFigures(List<LetterFigure> figures, Run run, double left, ref double top, ref double bottom)
+        /// <returns>False if Windows can't draw the letters.</returns>
+        private static bool TryAddFigures(List<LetterFigure> figures, Run run, double left, ref double top, ref double bottom)
         {
-            if (run.Glyphs.Codes.Length == 0) return;
+            if (run.Glyphs.Codes.Length == 0) return true;
 
             run.Font.Select();
             var analysis = run.IsMissing ? run.Analysis.WithoutScript() : run.Analysis;
@@ -240,9 +244,9 @@ namespace LabelMakerPro
             var result = ScriptTextOut(Canvas, ref run.Font.Cache, 0, 0, 0, 0, ref analysis, 0, 0,
                 run.Glyphs.Codes, run.Glyphs.Codes.Length, run.Glyphs.Widths, 0, run.Glyphs.Offsets);
             EndPath(Canvas);
-            Check(result);
+            if (result < 0) return false;
             var count = GetPath(Canvas, null, null, 0);
-            if (count <= 0) return;
+            if (count <= 0) return true;
 
             var points = new PathPoint[count];
             var kinds = new byte[count];
@@ -281,6 +285,7 @@ namespace LabelMakerPro
                     bottom = Math.Max(bottom, point.Y);
                 }
             }
+            return true;
         }
 
         // ---- Windows ----

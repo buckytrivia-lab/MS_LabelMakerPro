@@ -78,11 +78,12 @@
             <SolidColorBrush x:Key="QuietTextBrush" Color="#586172" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#B42323" />
             <SolidColorBrush x:Key="GoodTextBrush" Color="#0F7038" />
-            <!-- Accent, and what is chosen. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
+            <!-- Accent, and what is chosen. AccentTextBrush: words and icons on the page. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
             <SolidColorBrush x:Key="AccentBrush" Color="#0B5CBE" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="#0A53AB" />
             <SolidColorBrush x:Key="AccentPressedBrush" Color="#094995" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#0B5CBE" />
             <SolidColorBrush x:Key="SoftAccentBrush" Color="#E6EFFB" />
             <SolidColorBrush x:Key="SoftAccentTextBrush" Color="#0B5CBE" />
             <SolidColorBrush x:Key="OnSoftAccentBrush" Color="#1B1F27" />
@@ -199,11 +200,12 @@
             <SolidColorBrush x:Key="QuietTextBrush" Color="#B1B9C7" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="#F49A9A" />
             <SolidColorBrush x:Key="GoodTextBrush" Color="#7BD79C" />
-            <!-- Accent, and what is chosen. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
+            <!-- Accent, and what is chosen. AccentTextBrush: words and icons on the page. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
             <SolidColorBrush x:Key="AccentBrush" Color="#7DB4F7" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="#93C1F8" />
             <SolidColorBrush x:Key="AccentPressedBrush" Color="#69A3E8" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="#0A1A30" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="#7DB4F7" />
             <SolidColorBrush x:Key="SoftAccentBrush" Color="#273A55" />
             <SolidColorBrush x:Key="SoftAccentTextBrush" Color="#7DB4F7" />
             <SolidColorBrush x:Key="OnSoftAccentBrush" Color="#F2F4F8" />
@@ -321,11 +323,12 @@
             <SolidColorBrush x:Key="QuietTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="ErrorTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="GoodTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
-            <!-- Accent, and what is chosen. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
+            <!-- Accent, and what is chosen. AccentTextBrush: words and icons on the page. On SoftAccentBrush: SoftAccentTextBrush for a few words and icons, OnSoftAccentBrush for sentences. -->
             <SolidColorBrush x:Key="AccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="AccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="AccentPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="AccentTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="SoftAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="SoftAccentTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
             <SolidColorBrush x:Key="OnSoftAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />

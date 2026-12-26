@@ -4,7 +4,7 @@ using Windows.Foundation;
 
 namespace LabelMakerPro
 {
-    /// <summary>Puts its children side by side, and goes on in the next line when a line is full.</summary>
+    /// <summary>Puts its children side by side, and goes on in the next line when a line is full. In a line, all have the same middle.</summary>
     public sealed partial class LinesPanel : Panel
     {
         /// <summary>Between the children, in both directions.</summary>
@@ -25,20 +25,30 @@ namespace LabelMakerPro
         private Size Place(double width, Action<UIElement, Rect>? place)
         {
             double x = 0, y = 0, lineHeight = 0, widest = 0;
+            var line = new List<(UIElement Child, double X)>();
             foreach (var child in Children)
             {
                 var size = child.DesiredSize;
                 if (x > 0 && x + size.Width > width)
                 {
+                    PlaceLine();
                     (x, y) = (0, y + lineHeight + Spacing);
                     lineHeight = 0;
                 }
-                place?.Invoke(child, new(new Point(x, y), size));
+                line.Add((child, x));
                 widest = Math.Max(widest, x + size.Width);
                 x += size.Width + Spacing;
                 lineHeight = Math.Max(lineHeight, size.Height);
             }
+            PlaceLine();
             return new(widest, y + lineHeight);
+
+            void PlaceLine()
+            {
+                foreach (var (child, left) in line)
+                    place?.Invoke(child, new(new Point(left, y + (lineHeight - child.DesiredSize.Height) / 2), child.DesiredSize));
+                line.Clear();
+            }
         }
     }
 }

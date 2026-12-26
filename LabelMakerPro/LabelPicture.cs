@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
@@ -64,6 +65,8 @@ namespace LabelMakerPro
             set => SetValue(LabelProperty, value);
         }
 
+        protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
         private void Draw()
         {
             _canvas.Children.Clear();
@@ -112,6 +115,14 @@ namespace LabelMakerPro
             Canvas.SetTop(border, top);
             (border.Width, border.Height, border.CornerRadius) = (width, height, new(corner));
             _canvas.Children.Add(border);
+        }
+
+        // For screen readers it is one picture with a name, and not a heap of words and single digits.
+        private sealed partial class Peer(LabelPicture owner) : FrameworkElementAutomationPeer(owner)
+        {
+            protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Image;
+            protected override string GetClassNameCore() => nameof(LabelPicture);
+            protected override IList<AutomationPeer> GetChildrenCore() => [];
         }
     }
 }

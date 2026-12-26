@@ -24,7 +24,7 @@
             Margin="0,-4,0,12"
             Padding="14,8,8,8"
             Background="{ThemeResource SoftAccentBrush}"
-            BorderBrush="{ThemeResource SoftAccentTextBrush}"
+            BorderBrush="{ThemeResource AccentTextBrush}"
             BorderThickness="1"
             CornerRadius="6"
             Visibility="Collapsed">
@@ -146,9 +146,14 @@
                         <Button
                             x:Name="LineButton"
                             HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="{x:Bind local:Messages.LineIsWrong}"
                             Click="OnLineIsWrong"
-                            Content="{x:Bind local:Messages.LineIsWrong}"
-                            Style="{StaticResource PlainButtonStyle}" />
+                            Style="{StaticResource PlainButtonStyle}">
+                            <TextBlock
+                                Text="{x:Bind local:Messages.LineIsWrong}"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                        </Button>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition />

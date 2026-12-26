@@ -35,6 +35,7 @@ Read this at the start of every session. Technical facts and test rules are in N
 - What is printed comes only from a `LabelJob`, for the preview of the sheet, the print and the PDF. The stripes, "Used" and the label edges are only in `SheetPreview`, never in a `PageDrawing`.
 - "Move right" and "Move down" are a `SheetMove`, saved for each sheet. The test page (`TestPage`) uses them too.
 - The correction for printers that change the size of the page is a `PrintSize`, one for all sheets. Only `PrintSize.PutOn` puts it on a page, and only `PrintView.MakeOutput` calls it, for the printer, the PDF and the test page. The preview never has it. While it is on, the Print step always says so, and no text may tell the user to print at 100% (only `LineDialog` says to try it first).
+- The app never goes online by itself. What it saves on the PC is in NOTES.md, for the privacy policy: keep that list right.
 - Everything that prints or saves a PDF asks `PrintReminder.MayGoOnAsync` first.
 - Save PDFs with `PdfFile.SaveAsync`: in the background, and never half a file.
 - Count finished prints and PDFs only with `FinishedJobs.Add`, never test pages.
@@ -55,6 +56,10 @@ Read this at the start of every session. Technical facts and test rules are in N
 - Never use NumberBox or spin buttons. Number fields are plain TextBoxes with one X button that resets the value (`ResetBox`). Fields for the words on a label are a `WordBox`. `Numbers` reads them: "38.1", "38,1" and "2 5/8" are all right.
 - A row of RadioButtons that is made for arrow keys uses `OneTabStop`. A search box is a `FindBox`.
 - Messages about a print or a saved file are in a `NoteBar`, not in a dialog.
+- High contrast: only the colours in `Theme.xaml`. `HighContrastAdjustment` is off for the window, dialogs (`AppTheme.Follow`) and printed pages, otherwise Windows puts dark boxes behind the words.
+- Coloured words and icons on the page have `AccentTextBrush`, on `SoftAccentBrush` they have `SoftAccentTextBrush`.
+- Messages for screen readers go through `ScreenReader.Say`. A picture of a label or a sheet is one picture with a name for them.
+- What a page keeps for a list (rows, handlers) must be let go when there is another list. Otherwise the memory grows until the app is closed.
 - No brush with a repeating gradient: WinUI then draws the colours beside it too dark.
 
 ## Files and folders
@@ -64,7 +69,7 @@ Read this at the start of every session. Technical facts and test rules are in N
 
 ## Errors
 - There is only one crash log: `CrashLog.cs`. Never write label text, list contents or full user file paths to it. Keep its privacy filter.
-- Caught errors: `CrashLog.Write(exception, context)`. It only logs; the app goes on. Pass `withMessage: false` where the error's message may have the user's text in it, such as reading a list or making a barcode.
+- Caught errors: `CrashLog.Write(exception, context)`. It only logs; the app goes on. Pass `withMessage: false` where the error's message may have the user's text in it, such as reading a list or making a barcode. Crashes are always logged without their message.
 - Use `RunLater` instead of DispatcherQueue.TryEnqueue, and `OnTick` instead of DispatcherQueueTimer.Tick. Wrap other callbacks from Windows in `CrashLog.Guard`.
 
 ## Reference project (READ-ONLY)

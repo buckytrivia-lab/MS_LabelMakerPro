@@ -325,6 +325,7 @@ namespace LabelMakerPro
 
             // Too narrow for the choices and the search side by side.
             var isNarrow = width * 0.7 < 620 * TextScale.Factor;
+            TabsColumn.MaxWidth = isNarrow ? double.PositiveInfinity : 380;
             SearchColumn.Width = isNarrow ? new(0) : new(0.82, GridUnitType.Star);
             (Tools.ColumnSpacing, Tools.RowSpacing) = isNarrow ? (0, 10) : (10, 0);
             Grid.SetColumn(SearchBox, isNarrow ? 0 : 1);

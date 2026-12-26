@@ -20,7 +20,11 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Grid Margin="8" AutomationProperties.LandmarkType="Navigation" AutomationProperties.Name="{x:Bind local:Messages.MainMenu}">
+        <Grid
+            Margin="8"
+            AutomationProperties.LandmarkType="Navigation"
+            AutomationProperties.Name="{x:Bind local:Messages.MainMenu}"
+            KeyDown="OnMenuKeyDown">
             <StackPanel VerticalAlignment="Top" Spacing="4">
                 <RadioButton
                     x:Name="NewLabelItem"

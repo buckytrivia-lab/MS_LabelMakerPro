@@ -35,7 +35,11 @@ namespace LabelMakerPro
         /// <summary>What a screen reader says: with the unit, which is not above the box.</summary>
         public string SpokenName
         {
-            set => AutomationProperties.SetName(Box, value);
+            set
+            {
+                AutomationProperties.SetName(Box, value);
+                NameButton();
+            }
         }
 
         /// <summary>What the X puts back.</summary>
@@ -45,7 +49,7 @@ namespace LabelMakerPro
             set
             {
                 _firstText = value;
-                AutomationProperties.SetName(ResetButton, Messages.PutBack(value));
+                NameButton();
                 ToolTipService.SetToolTip(ResetButton, Messages.PutBack(value));
             }
         }
@@ -61,6 +65,10 @@ namespace LabelMakerPro
                 AutomationProperties.SetHelpText(Box, value ?? "");
             }
         }
+
+        // With the box that it belongs to.
+        private void NameButton() =>
+            AutomationProperties.SetName(ResetButton, Messages.ButtonFor(Messages.PutBack(_firstText), AutomationProperties.GetName(Box)));
 
         public void FocusBox()
         {

@@ -38,6 +38,8 @@ namespace LabelMakerPro
 
             TypedEventHandler<FrameworkElement, object> update = (_, _) => dialog.RequestedTheme = root.ActualTheme;
             dialog.RequestedTheme = root.ActualTheme;
+            // As in MainWindow.xaml: a dialog is not inside the window.
+            dialog.HighContrastAdjustment = ElementHighContrastAdjustment.None;
             dialog.Opened += (_, _) => root.ActualThemeChanged += update;
             dialog.Closed += (_, _) => root.ActualThemeChanged -= update;
         }

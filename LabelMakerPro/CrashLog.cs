@@ -64,15 +64,15 @@ namespace LabelMakerPro
 
             // Errors in tasks that nobody waited for. The app can go on after these, so they are only logged.
             TaskScheduler.UnobservedTaskException += (_, e) =>
-                Write(e.Exception, "TaskScheduler.UnobservedTaskException");
+                Write(e.Exception, "TaskScheduler.UnobservedTaskException", withMessage: false);
         }
 
         /// <summary>
         /// Like TryEnqueue. Use this instead, because Windows ends the app for an error in there before
         /// anything of the above hears of it.
         /// </summary>
-        public static void RunLater(this DispatcherQueue queue, Action action) =>
-            queue.TryEnqueue(() => Guard(action, "RunLater"));
+        public static void RunLater(this DispatcherQueue queue, Action action, DispatcherQueuePriority priority = DispatcherQueuePriority.Normal) =>
+            queue.TryEnqueue(priority, () => Guard(action, "RunLater"));
 
         /// <summary>Like adding to Tick. Use this instead, for the same reason as RunLater.</summary>
         public static void OnTick(this DispatcherQueueTimer timer, Action action) =>
@@ -102,7 +102,8 @@ namespace LabelMakerPro
             // On another thread, returning would end the app before the user has read the message.
             if (handling != 0) Thread.Sleep(Timeout.Infinite);
 
-            Write(exception, context);
+            // Without the message: nobody knows where the error comes from, so it may have the user's text in it.
+            Write(exception, context, withMessage: false);
             // While the app is still starting there is no window to show the message over, so it just closes.
             if (App.IsWindowActivated) ShowMessage();
             Environment.Exit(1);
