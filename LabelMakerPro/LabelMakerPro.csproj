@@ -16,17 +16,22 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- What Windows shows for the .exe, in Task Manager for example. The same name as Messages.AppName. -->
+  <PropertyGroup>
+    <AssemblyTitle>Label Maker Pro</AssemblyTitle>
+    <Product>$(AssemblyTitle)</Product>
+    <Company>NovaCore Labs</Company>
+  </PropertyGroup>
+
+  <!-- Without this the .dll in the package has the path of the project in it, with the Windows user name. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PathMap>$(MSBuildProjectDirectory)=LabelMakerPro</PathMap>
+  </PropertyGroup>
+
   <ItemGroup>
-    <Content Include="Assets\SplashScreen.scale-200.png" />
-    <Content Include="Assets\LockScreenLogo.scale-200.png" />
-    <Content Include="Assets\Square150x150Logo.scale-200.png" />
-    <Content Include="Assets\Square44x44Logo.scale-200.png" />
-    <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
-    <Content Include="Assets\Square44x44Logo.targetsize-48_altform-lightunplated.png" />
-    <Content Include="Assets\StoreLogo.png" />
+    <Content Include="Assets\*.png" />
     <Content Include="Assets\AppIcon.ico" />
     <Content Include="Assets\Notices.txt" />
-    <Content Include="Assets\Wide310x150Logo.scale-200.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -60,6 +65,11 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
     <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <!-- Parts of the Windows App SDK that the app does not use: AI and machine learning. Not into the package.
+         The versions are those that Microsoft.WindowsAppSDK asks for: change them together with it. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.7.2" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.ML" Version="2.7.2" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.5.103" ExcludeAssets="all" />
   </ItemGroup>
 
   <!--
@@ -92,4 +102,11 @@
     <PublishTrimmed>False</PublishTrimmed>
     <PublishAot>False</PublishAot>
   </PropertyGroup>
-</Project>
+
+  <!-- Store package: no symbols file. It is optional for the Store, and making it needs mspdbcmf.exe from the
+       C++ build tools. Without these two lines the upload package fails or the build gives a warning. -->
+  <PropertyGroup>
+    <AppxSymbolPackageEnabled>false</AppxSymbolPackageEnabled>
+    <MsPdbCmfExeFullpath>none</MsPdbCmfExeFullpath>
+  </PropertyGroup>
+</Project>
