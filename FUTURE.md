@@ -7,15 +7,13 @@
 - More designs.
 - For Arabic and Hebrew, also mirror the places of the barcode, the price and the panels.
 - Searchable text in the PDF for the languages that are drawn as outlines.
-
-## For the milestone with Save label
-- `LabelImage.RemoveOld` deletes every picture copy that is not in use at the start. Saved labels need their pictures: keep those.
-
-## For the rating card
-- `FinishedJobs.Count` has the number of finished prints and PDFs. Nothing shows it yet.
+- A backup file with all saved labels and their pictures, to save and to read in again. See the risk about lost labels.
+- Folders for labels.
+- A way to look at damaged label files, or to delete them. Until they are gone, no old picture copy is deleted.
 
 ## For the packaging milestone
 - Store identity and publisher values in Package.appxmanifest.
+- Try "Rate this app" and "Send feedback" in the copy from the Store. Before that only their messages can be tested.
 - The template asks for the capability `systemAIModels`. The app doesn't use it: take it out.
 - Own icons instead of the template's. The app mark in the title bar is drawn in MainWindow.xaml.
 - Check `Assets\Notices.txt` against what is really in the package. The AI and ML parts of the Windows App SDK are in the build output but are not used: leave them out as in PDFMergeSplit, or add their notices.
@@ -29,7 +27,10 @@
 - **Own sizes with very many labels:** with 2,000 tiny labels the window stands still for about 8 seconds each time the preview changes.
 - **Language fonts can be missing:** some come with Windows only for its languages. Then the message about missing letters is shown.
 - **Chinese characters** look a little different in Japanese and Chinese. The app chooses by the other letters and the languages of Windows, which can be wrong for a text of only such characters.
-- **Closing the app loses the typed words, looks and pictures** without a question. Save label comes later.
+- **Saved labels are lost** when the app is uninstalled or the PC is changed: they are in the app's own folder. There is no backup yet.
+- **Shutting down Windows** may close the app without the question about unsaved work.
+- **Two windows of the app** with the same saved label: the last one that saves wins.
+- **Not tested in M5:** the real window of the Store, a real email app, a print to a real printer before the rating card, a full disk, high contrast, large text in Windows, other screen scales, a real screen reader.
 - **Colour panels go up to the edge of the label.** If the printer shifts the page, a white line or a coloured edge on the next label can show.
 - **Unsaved own size:** closing the app while the boxes are open loses what is typed there. There is no question about it yet.
 - **Label text in the crash log:** the message of an error is logged after a filter. The filter removes text in quotes, paths and file names, but can't recognize other label text. Errors from reading Excel files are logged without their message.
@@ -37,9 +38,9 @@
 - **Exact package versions** don't update by themselves. Look for security fixes before each release.
 - **Trimming and AOT are off**, so the package is larger.
 - **Only x64 is tested.** x86 and ARM64 are in the project but never built.
-- **Printers differ** in margins and scaling, so labels can be printed a little out of place. Real printing has to be tested by the user.
+- **Printers differ** in margins and scaling, so labels can be printed a little out of place. Only one real printer was tried, with one test page: see NOTES.md.
 - **Wrong paper:** the warning in the print window doesn't stop the user from printing. It has to be seen with real printers too: some may report their paper sizes differently.
-- **Edge of the paper:** many printers can't reach the outer 4 to 6 mm. The outer labels start at 4.76 mm on the Letter sheet and at 4.65 mm on the A4 sheet of 8, so a line at their edge can be cut off. The app says it after printing only if words, a barcode or a picture are there, and only as well as the printer reports its margins.
+- **Edge of the paper:** many printers can't reach the outer 4 to 6 mm. The outer labels start at 4.76 mm on the Letter sheet and at 4.65 mm on the A4 sheet of 8, so a line at their edge can be cut off. The Print step says it before if something coloured is there. After printing the app says it only if words, a barcode or a picture are there, and only as well as the printer reports its margins.
 - **Scaling by the printer driver:** "fit to page" in the driver's own settings is not visible to the app. The 100 mm line on a test page shows it.
 - **Thin barcodes** were read by software, not by a real scanner from paper. Label printers with 203 dpi are not tested.
 - **Large Excel files** are read into memory as a whole. There is no limit and no Cancel yet.

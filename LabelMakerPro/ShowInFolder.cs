@@ -24,6 +24,7 @@ namespace LabelMakerPro
                 {
                     // The file was moved or deleted. The folder still opens.
                 }
+                RatingPrompt.OnLeaving();
                 return await Launcher.LaunchFolderAsync(folder, options);
             }
             catch (Exception)

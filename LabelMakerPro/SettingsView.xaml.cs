@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace LabelMakerPro
 {
-    /// <summary>Theme, units, version and licences. Every choice counts at once.</summary>
+    /// <summary>Theme, units, rating and feedback, version and licences. Every choice counts at once.</summary>
     public sealed partial class SettingsView : UserControl
     {
         public SettingsView()
@@ -28,6 +28,10 @@ namespace LabelMakerPro
             ReferenceEquals(sender, LightButton) ? ElementTheme.Light : ReferenceEquals(sender, DarkButton) ? ElementTheme.Dark : ElementTheme.Default);
 
         private void OnUnits(object sender, RoutedEventArgs e) => Units.Choose(ReferenceEquals(sender, InchesButton));
+
+        private async void OnRate(object sender, RoutedEventArgs e) => await Feedback.RateAsync();
+
+        private async void OnFeedback(object sender, RoutedEventArgs e) => await Feedback.WriteAsync();
 
         // The licences ask for these texts in every copy of the app. Never change their wording.
         private async Task ShowLicencesAsync()

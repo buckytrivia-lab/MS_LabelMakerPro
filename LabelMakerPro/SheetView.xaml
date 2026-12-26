@@ -69,35 +69,11 @@
                             Style="{StaticResource SegmentStyle}" />
                     </Grid>
                 </Border>
-                <Grid x:Name="SearchPart" Grid.Column="1">
-                    <TextBox
-                        x:Name="SearchBox"
-                        AutomationProperties.Name="{x:Bind local:Messages.SearchHint}"
-                        FontSize="14"
-                        GotFocus="OnSearchFocus"
-                        MaxLength="40"
-                        PlaceholderText="{x:Bind local:Messages.SearchHint}"
-                        Style="{StaticResource BoxStyle}"
-                        TextChanged="OnSearch" />
-                    <FontIcon
-                        x:Name="SearchIcon"
-                        Margin="0,0,12,0"
-                        HorizontalAlignment="Right"
-                        AutomationProperties.AccessibilityView="Raw"
-                        FontSize="14"
-                        Foreground="{ThemeResource QuietTextBrush}"
-                        Glyph="&#xE721;"
-                        IsHitTestVisible="False" />
-                    <Button
-                        x:Name="ClearButton"
-                        AutomationProperties.Name="{x:Bind local:Messages.ClearSearch}"
-                        Click="OnClearSearch"
-                        Style="{StaticResource InBoxButtonStyle}"
-                        ToolTipService.ToolTip="{x:Bind local:Messages.ClearSearch}"
-                        Visibility="Collapsed">
-                        <FontIcon FontSize="12" Glyph="&#xE711;" />
-                    </Button>
-                </Grid>
+                <local:FindBox
+                    x:Name="SearchBox"
+                    Grid.Column="1"
+                    Changed="OnSearch"
+                    Hint="{x:Bind local:Messages.SearchHint}" />
             </Grid>
 
             <StackPanel

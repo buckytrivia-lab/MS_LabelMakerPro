@@ -36,6 +36,9 @@ namespace LabelMakerPro
 
         public void Hide() => Visibility = Visibility.Collapsed;
 
+        /// <summary>A good message is still there.</summary>
+        public bool IsGood => Visibility == Visibility.Visible && GoodFill.Visibility == Visibility.Visible;
+
         private void Show(Border fill, string title, string text, string? button, Action? action)
         {
             foreach (var each in new[] { GoodFill, WrongFill, BusyFill }) ShowIf(each, each == fill);

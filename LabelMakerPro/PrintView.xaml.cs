@@ -29,6 +29,12 @@ namespace LabelMakerPro
         private SheetMove? _move;
         private bool _isFilling;
 
+        // What the user wants to print, also while the text in the box is wrong. Null for one full sheet.
+        private int? _wanted;
+
+        // Changes with everything that the user does here.
+        private int _turn;
+
         // The print window or the save window is open, or something is being made.
         private bool _isBusy;
 
@@ -56,6 +62,9 @@ namespace LabelMakerPro
         /// <summary>Another number of labels, or the user can or can't print now.</summary>
         public event EventHandler? Changed;
 
+        /// <summary>This step is on the screen. The main page sets it.</summary>
+        public Func<bool> IsHere { get; set; } = () => false;
+
         /// <summary>False while a box is wrong and while something is being printed or saved.</summary>
         public bool CanPrint => Job is not null && !_isBusy;
 
@@ -70,10 +79,15 @@ namespace LabelMakerPro
         // One full sheet, from the first empty label.
         private int UsualCount => Math.Min(_sheet.Count - _first + 1, LabelJob.MostLabels);
 
+        /// <summary>How many labels a saved label should have. Null for one full sheet, also if some labels of it are used.</summary>
+        /// <param name="sheet">For another sheet than the last one, the number starts again.</param>
+        public int? WantedOn(LabelSheet sheet) => sheet == _sheet ? _wanted : null;
+
         /// <summary>Call it when the user comes to this step. On the same sheet, everything is still as it was.</summary>
         public void Start(LabelDesign design, LabelWords words, LabelLook look, LabelSheet sheet)
         {
             var isSame = sheet == _sheet && _label.Count > 0;
+            _wanted = WantedOn(sheet);
             (_design, _words, _sheet) = (design, words, sheet);
             _label = LabelLayout.Make(design, words, look, sheet, LabelView.Print).Items;
             PaperText.Text = Messages.PrinterPaper(sheet.Paper);
@@ -85,7 +99,8 @@ namespace LabelMakerPro
             if (!isSame)
             {
                 (_first, _page) = (1, 1);
-                CountBox.FirstText = CountBox.Text = $"{UsualCount}";
+                CountBox.FirstText = $"{UsualCount}";
+                CountBox.Text = $"{_wanted ?? UsualCount}";
             }
             var move = SheetMove.Of(sheet);
             RightBox.Text = Numbers.WriteMove(move.Right);
@@ -95,10 +110,12 @@ namespace LabelMakerPro
             PlacePreview();
         }
 
-        /// <summary>For a new label.</summary>
-        public void Reset()
+        /// <summary>For a new label, or for a saved one with its sheet and the number of its labels.</summary>
+        public void Reset(LabelSheet? sheet = null, int? count = null)
         {
             _label = [];
+            if (sheet is not null) _sheet = sheet;
+            _wanted = count;
             OutlinesSwitch.IsOn = false;
             if (!_isBusy) Note.Hide();
         }
@@ -112,7 +129,10 @@ namespace LabelMakerPro
         {
             if (_isFilling) return;
 
+            _turn++;
             _count = Numbers.ReadCount(CountBox.Text) is { } count and >= 1 and <= LabelJob.MostLabels ? count : null;
+            // A full sheet stays one when the first empty label changes, and a number stays that number.
+            if (_count is { } typed && typed != (_wanted ?? UsualCount)) _wanted = typed == UsualCount ? null : typed;
             CountBox.Error = _count is null ? Messages.TypeCount(LabelJob.MostLabels) : null;
 
             var (right, down) = (ReadMove(RightBox), ReadMove(DownBox));
@@ -150,6 +170,7 @@ namespace LabelMakerPro
                 NextPageButton.IsEnabled = _page < job.PageCount;
                 // At the first or last page a button is off, and can't keep the keyboard.
                 if (hadFocus && job.PageCount > 1) (NextPageButton.IsEnabled ? NextPageButton : PreviousButton).Focus(FocusState.Programmatic);
+                SideText.Visibility = job.HasColourAtSide ? Visibility.Visible : Visibility.Collapsed;
                 UsedText.Visibility = _page == 1 ? Visibility.Visible : Visibility.Collapsed;
                 FromFirstButton.Visibility = _page == 1 && _first > 1 ? Visibility.Visible : Visibility.Collapsed;
             }
@@ -184,6 +205,7 @@ namespace LabelMakerPro
 
         private void GoTo(int page)
         {
+            _turn++;
             _page = page;
             ShowPage();
             ScreenReader.Say(this, PageText.Text);
@@ -261,12 +283,16 @@ namespace LabelMakerPro
             switch (outcome.Result)
             {
                 case PrintResult.Sent:
-                    if (job is not null) FinishedJobs.Add();
+                    if (job is not null) FinishedJobs.Add(job.Count);
                     if (!outcome.IsPaperRight && outcome.Paper is { } paper)
                         Note.ShowWrong(Messages.WrongPaperTitle, Messages.WrongPaperAfter(sheet.Paper, paper));
                     else if (job is not null && outcome.Printable is { } printable && job.IsCutBy(printable))
                         Note.ShowWrong(Messages.Sent, Messages.EdgeCut);
-                    else Note.ShowGood(Messages.Sent, job is null ? Messages.AboutHolding : "");
+                    else
+                    {
+                        Note.ShowGood(Messages.Sent, job is null ? Messages.AboutHolding : "");
+                        if (job is not null) AskForRating();
+                    }
                     break;
                 case PrintResult.Failed:
                     Note.ShowWrong(Messages.PrintFailed, Messages.PrintFailedText, Messages.SaveAsPdf, SaveInstead);
@@ -284,6 +310,13 @@ namespace LabelMakerPro
                 if (job is null) await SaveTestPageAsync();
                 else await SaveAsync();
             }
+        }
+
+        // Not after a message about a problem, and not when the user goes on with something else.
+        private void AskForRating()
+        {
+            var turn = _turn;
+            RatingPrompt.OnFinished(() => turn == _turn && !_isBusy && Note.IsGood && IsHere());
         }
 
         private async void OnTestPage(object sender, RoutedEventArgs e)
@@ -306,16 +339,17 @@ namespace LabelMakerPro
         public async Task SaveAsync()
         {
             if (Job is { } job)
-                await SaveAsync(FileNames.For(_design, _words), job.PageCount, Enumerable.Range(1, job.PageCount).Select(job.GetPage), isTest: false);
+                await SaveAsync(FileNames.For(_design, _words), job.PageCount, Enumerable.Range(1, job.PageCount).Select(job.GetPage), job.Count);
         }
 
         private async Task SaveTestPageAsync()
         {
-            if (_move is { } move) await SaveAsync(Messages.TestPageFileName(_sheet), 1, new List<PageDrawing> { TestPage.Make(_sheet, move) }, isTest: true);
+            if (_move is { } move) await SaveAsync(Messages.TestPageFileName(_sheet), 1, new List<PageDrawing> { TestPage.Make(_sheet, move) }, labels: 0);
         }
 
         /// <param name="pages">They are made in the background, one after the other.</param>
-        private async Task SaveAsync(string name, int count, IEnumerable<PageDrawing> pages, bool isTest)
+        /// <param name="labels">How many labels are on them. 0 for the test page.</param>
+        private async Task SaveAsync(string name, int count, IEnumerable<PageDrawing> pages, int labels)
         {
             if (_isBusy) return;
 
@@ -333,8 +367,12 @@ namespace LabelMakerPro
                     if (_isBusy) Note.SetProgress(page, count);
                 });
                 await PdfFile.SaveAsync(path, pages, ((IProgress<int>)progress).Report, cancel.Token);
-                if (!isTest) FinishedJobs.Add();
                 Note.ShowGood(Messages.Saved, Messages.PrintPdfRight, Messages.ShowInFolder, () => _ = ShowFolderAsync(path));
+                if (labels > 0)
+                {
+                    FinishedJobs.Add(labels);
+                    AskForRating();
+                }
             }
             catch (OperationCanceledException)
             {
@@ -380,6 +418,7 @@ namespace LabelMakerPro
         private void SetBusy(bool isBusy)
         {
             _isBusy = isBusy;
+            if (isBusy) _turn++;
             TestPageButton.IsEnabled = !isBusy;
             Changed?.Invoke(this, EventArgs.Empty);
         }

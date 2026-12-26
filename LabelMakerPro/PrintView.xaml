@@ -78,6 +78,11 @@
                         OnContent=""
                         Toggled="OnOutlines" />
                 </Grid>
+                <TextBlock
+                    x:Name="SideText"
+                    Style="{StaticResource QuietTextStyle}"
+                    Text="{x:Bind local:Messages.SideStaysWhite}"
+                    Visibility="Collapsed" />
                 <Border
                     Padding="15,13,15,14"
                     BorderBrush="{ThemeResource LineBrush}"

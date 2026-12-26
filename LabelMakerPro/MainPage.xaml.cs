@@ -1,16 +1,20 @@
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
 namespace LabelMakerPro
 {
-    /// <summary>The side menu, the four steps and the buttons to go through them.</summary>
+    /// <summary>The side menu, the four steps, the buttons to go through them, and saving and opening the label in them.</summary>
     public sealed partial class MainPage : Page
     {
         private const int DesignStep = 1;
         private const int SheetStep = 2;
         private const int EditStep = 3;
         private const int PrintStep = 4;
+
+        private static readonly TimeSpan SavedTime = TimeSpan.FromSeconds(2.5);
 
         private readonly StepButton[] _buttons;
         private readonly DesignView _designView = new();
@@ -20,7 +24,21 @@ namespace LabelMakerPro
         private readonly PrintView _printView = new() { Visibility = Visibility.Collapsed };
         private readonly LabelWords _words = new();
         private readonly LabelLooks _looks = new();
+        private readonly DispatcherQueueTimer _savedTimer;
+        private MyLabelsView? _myLabels;
+
+        // The file of the label in the steps, its name and what it has in it. Null if the label was never saved.
+        private (string Id, string Name, string Content)? _saved;
+
+        // A question is open, or a label is being opened.
         private bool _isAsking;
+        private bool _isSaving;
+
+        // The user has answered, and the window may close.
+        private bool _mayClose;
+
+        // What was on the screen before New label in the menu was chosen. Null after that.
+        private UIElement? _before;
 
         // 1 to 4. The steps before it are finished.
         private int _step = 1;
@@ -38,8 +56,14 @@ namespace LabelMakerPro
             _sheetView.Changed += (_, _) => ShowNext();
             _editView.Changed += (_, _) => ShowNext();
             _printView.Changed += (_, _) => ShowPrintButtons();
+            _printView.IsHere = () => _step == PrintStep && LabelPart.Visibility == Visibility.Visible;
+            _savedTimer = DispatcherQueue.CreateTimer();
+            (_savedTimer.Interval, _savedTimer.IsRepeating) = (SavedTime, false);
+            _savedTimer.OnTick(() => ShowSaved(false));
+            App.MainWindow!.AppWindow.Closing += OnClosing;
             ShowSelected();
             ShowStep();
+            NewLabelItem.IsChecked = true;
             // Pictures of labels that were not saved.
             _ = Task.Run(LabelImage.RemoveOld);
         }
@@ -78,7 +102,9 @@ namespace LabelMakerPro
             ShowIn(_editView, EditStep);
             ShowIn(_printView, PrintStep);
             ShowIn(PrintButtons, PrintStep);
+            ShowIn(CountText, PrintStep);
             ShowIn(SelectedPart, DesignStep);
+            SaveLabelButton.Visibility = _step >= EditStep ? Visibility.Visible : Visibility.Collapsed;
             BackButton.Visibility = _step > 1 ? Visibility.Visible : Visibility.Collapsed;
             ShowNext();
         }
@@ -99,7 +125,11 @@ namespace LabelMakerPro
                 EditStep => _editView.CanGoOn,
                 _ => true,
             };
+            SaveLabelButton.IsEnabled = _saved is not null || HasWork;
         }
+
+        /// <summary>Something is typed or changed.</summary>
+        private bool HasWork => _words.IsAnythingTyped || _looks.IsAnythingChanged;
 
         private void ShowPrintButtons()
         {
@@ -141,41 +171,239 @@ namespace LabelMakerPro
             if (step == _step) GoTo(step + 1);
         }
 
-        // From the settings back to where the user was. In the steps it starts again.
-        private async void OnNewLabel(object sender, RoutedEventArgs e)
+        // ---- The side menu ----
+
+        // Comes before the click, and also for the arrow keys and when a label is opened.
+        private void OnLabelPart(object sender, RoutedEventArgs e)
         {
-            if (SettingsPart.Visibility == Visibility.Collapsed)
-            {
-                await StartNewAsync();
-                return;
-            }
-            SettingsPart.Visibility = Visibility.Collapsed;
-            LabelPart.Visibility = Visibility.Visible;
+            _before = new UIElement[] { MyLabelsPart, SettingsPart }.FirstOrDefault(part => part.Visibility == Visibility.Visible);
+            DispatcherQueue.RunLater(() => _before = null);
+            Show(LabelPart);
         }
 
-        private async Task StartNewAsync()
+        // From the settings, and from My labels to a label with unsaved work, only back to where the user was. Otherwise it
+        // starts a new label.
+        private async void OnNewLabel(object sender, RoutedEventArgs e)
         {
-            if (_isAsking) return;
+            var isBack = _before == SettingsPart || _before == MyLabelsPart && IsUnsaved;
+            _before = null;
+            if (!isBack) await StartNewAsync();
+        }
 
-            if (_words.IsAnythingTyped || _looks.IsAnythingChanged)
+        private void OnMyLabels(object sender, RoutedEventArgs e)
+        {
+            if (_myLabels is null)
             {
-                _isAsking = true;
-                var isSure = await Dialogs.AskAsync(Messages.StartNewTitle, Messages.StartNewText, Messages.StartNew);
-                _isAsking = false;
-                if (!isSure) return;
+                _myLabels = new();
+                _myLabels.OpenAsked += async (saved, toPrint) => await OpenAsync(saved, toPrint);
+                _myLabels.NewAsked += (_, _) =>
+                {
+                    NewLabelItem.IsChecked = true;
+                    OnNewLabel(NewLabelItem, new());
+                    NewLabelItem.Focus(FocusState.Programmatic);
+                };
+                _myLabels.Renamed += renamed =>
+                {
+                    if (_saved is { } now && now.Id == renamed.Id) _saved = now with { Name = renamed.File.Name };
+                };
+                // What is still in the steps is a label that was never saved.
+                _myLabels.Deleted += id =>
+                {
+                    if (_saved?.Id == id) _saved = null;
+                    ShowNext();
+                };
+                MyLabelsPart.Content = _myLabels;
             }
-            _words.Clear();
-            _looks.Clear();
-            _printView.Reset();
-            _designView.Reset();
-            GoTo(DesignStep);
+            Show(MyLabelsPart);
+            _ = _myLabels.RefreshAsync();
         }
 
         private void OnSettings(object sender, RoutedEventArgs e)
         {
             SettingsPart.Content ??= new SettingsView();
-            SettingsPart.Visibility = Visibility.Visible;
-            LabelPart.Visibility = Visibility.Collapsed;
+            Show(SettingsPart);
+        }
+
+        private void Show(UIElement shown)
+        {
+            foreach (var part in new UIElement[] { LabelPart, MyLabelsPart, SettingsPart })
+                part.Visibility = part == shown ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void OnRate(object sender, RoutedEventArgs e) => await Feedback.RateAsync();
+
+        // ---- A new label, and a saved one ----
+
+        private async Task StartNewAsync()
+        {
+            if (!await MayLeaveAsync()) return;
+
+            _saved = null;
+            _words.Clear();
+            _looks.Clear();
+            _printView.Reset();
+            _designView.Reset();
+            _sheetView.Reset();
+            ShowSaved(false);
+            GoTo(DesignStep);
+            ShowNext();
+        }
+
+        private async Task OpenAsync(SavedLabel saved, bool toPrint)
+        {
+            // The one that is in the steps already: the user goes on with it, also if it has unsaved work.
+            if (_saved?.Id != saved.Id)
+            {
+                if (!await MayLeaveAsync()) return;
+
+                var file = saved.File;
+                var isPictureMissing = false;
+                var looks = new Dictionary<DesignKind, LabelLook>();
+                _isAsking = true;
+                try
+                {
+                    foreach (var (kind, look) in file.Looks)
+                    {
+                        var picture = look.Picture is null ? null : await LabelImage.OpenAsync(look.Picture);
+                        looks[kind] = file.GetLook(kind, picture);
+                        if (kind == file.Design && look.Picture is not null && picture is null) isPictureMissing = true;
+                    }
+                }
+                finally
+                {
+                    _isAsking = false;
+                }
+
+                file.FillIn(_words);
+                _looks.Clear();
+                foreach (var (kind, look) in looks) _looks[kind] = look;
+                _designView.Choose(file.Design);
+                _sheetView.Use(file.Sheet);
+                _printView.Reset(file.Sheet, file.Count);
+                // Not the content of the file: a missing picture or font is not something that the user has changed.
+                _saved = (saved.Id, file.Name, MakeFile("").Content());
+                ShowSaved(false);
+                // The steps have the last label. This one starts them again.
+                _step = DesignStep;
+                if (isPictureMissing) _ = Dialogs.TellAsync(Messages.PictureMissing, Messages.PictureMissingText);
+            }
+
+            NewLabelItem.IsChecked = true;
+            if (toPrint && _step == PrintStep) return;
+            GoTo(EditStep);
+            // Not if there is nothing to print, or if the barcode is wrong: then the user sees that here.
+            if (toPrint && _editView.CanGoOn) GoTo(PrintStep);
+        }
+
+        // ---- Saving ----
+
+        private LabelFile MakeFile(string name) =>
+            LabelFile.Make(name, _designView.Design, _words, _looks, _sheetView.Sheet, _printView.WantedOn(_sheetView.Sheet));
+
+        /// <summary>The user would lose something.</summary>
+        private bool IsUnsaved => _saved is { } saved ? MakeFile("").Content() != saved.Content : HasWork;
+
+        private async void OnSaveLabel(object sender, RoutedEventArgs e) => await SaveLabelAsync();
+
+        /// <returns>False if the user has cancelled, or if it could not be saved.</returns>
+        private async Task<bool> SaveLabelAsync()
+        {
+            if (_isSaving) return false;
+
+            _isSaving = true;
+            try
+            {
+                var name = _saved?.Name;
+                if (name is null)
+                {
+                    var words = FileNames.FirstWords(_designView.Design, _words) ?? _designView.Design.Name;
+                    name = await Dialogs.AskNameAsync(Messages.SaveLabelTitle, words, Messages.Save);
+                    if (name is null) return false;
+                }
+
+                var isSaved = false;
+                var id = _saved?.Id ?? LabelStore.NewId();
+                var file = MakeFile(name);
+                try
+                {
+                    foreach (var picture in _looks.Pictures) picture.Keep();
+                    isSaved = await LabelStore.SaveAsync(id, file);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    CrashLog.Write(ex, "Keep picture", withMessage: false);
+                }
+                if (!isSaved)
+                {
+                    await Dialogs.TellAsync(Messages.LabelNotSaved, Messages.LabelNotSavedWhy);
+                    return false;
+                }
+
+                _saved = (id, name, file.Content());
+                ShowSaved(true);
+                ScreenReader.Say(this, Messages.LabelSaved);
+                return true;
+            }
+            finally
+            {
+                _isSaving = false;
+            }
+        }
+
+        // On the button itself: in a small window there is no room beside it.
+        private void ShowSaved(bool isSaved)
+        {
+            (SaveLabelWords.Opacity, LabelSavedWords.Opacity) = isSaved ? (0, 1) : (1, 0);
+            if (isSaved) _savedTimer.Start();
+            else _savedTimer.Stop();
+        }
+
+        /// <summary>Asks if there is unsaved work.</summary>
+        /// <returns>Whether the label in the steps may go now.</returns>
+        private async Task<bool> MayLeaveAsync()
+        {
+            if (_isAsking || _isSaving) return false;
+            if (!IsUnsaved) return true;
+
+            _isAsking = true;
+            try
+            {
+                return await Dialogs.ChooseAsync(Messages.SaveFirstTitle, Messages.SaveFirstText(_saved?.Name), Messages.Save, Messages.DontSave) switch
+                {
+                    1 => await SaveLabelAsync(),
+                    2 => true,
+                    _ => false,
+                };
+            }
+            finally
+            {
+                _isAsking = false;
+            }
+        }
+
+        private async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
+        {
+            if (_mayClose) return;
+            // The question is there already, or a file is just being written.
+            if (_isAsking || _isSaving && !Dialogs.IsOpen)
+            {
+                args.Cancel = true;
+                return;
+            }
+            if (!IsUnsaved) return;
+
+            args.Cancel = true;
+            // From the taskbar, a window can be closed while it is not on the screen.
+            if (sender.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
+            if (Dialogs.IsOpen)
+            {
+                Dialogs.CancelOpen();
+                // What waited for that dialog ends first.
+                for (var tries = 0; tries == 0 || _isSaving && tries < 40; tries++) await Task.Delay(50);
+            }
+            if (!await MayLeaveAsync()) return;
+            _mayClose = true;
+            App.MainWindow!.Close();
         }
     }
 }

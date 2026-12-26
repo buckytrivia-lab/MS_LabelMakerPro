@@ -9,12 +9,15 @@ namespace LabelMakerPro
         private const int MostLetters = 40;
 
         /// <summary>The first words of the label, such as "Ceramic Mug". Without the extension.</summary>
-        public static string For(LabelDesign design, LabelWords words)
+        public static string For(LabelDesign design, LabelWords words) => FirstWords(design, words) ?? Messages.FileNameWithoutWords;
+
+        /// <summary>The same, also for the name of a saved label. Null if there are no words.</summary>
+        public static string? FirstWords(LabelDesign design, LabelWords words)
         {
             // The words before a barcode or a web address, which says less.
             var fields = design.Fields.Where(field => words.IsTyped(field) && field is not (LabelField.OfferWord or LabelField.BeforeWord))
                 .OrderBy(field => field == design.CodeField);
-            return fields.Select(field => Clean(words[field])).FirstOrDefault(name => name.Length > 0) ?? Messages.FileNameWithoutWords;
+            return fields.Select(field => Clean(words[field])).FirstOrDefault(name => name.Length > 0);
         }
 
         /// <returns>Empty if nothing is left.</returns>

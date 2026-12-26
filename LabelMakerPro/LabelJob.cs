@@ -42,6 +42,36 @@ namespace LabelMakerPro
         /// <summary>The correction moves a part of the labels off the paper.</summary>
         public bool IsOverEdge => Places().Any(place => !IsInside(place, new(0, 0, Sheet.PageWidth, Sheet.PageHeight)));
 
+        // How far from the side of the paper a label has to start, so that no printer cuts its colours there. In millimetres.
+        private const double SafeSide = 6;
+
+        /// <summary>A coloured part, a picture or a border is so near the side of the paper that many printers can't reach all of it.</summary>
+        public bool HasColourAtSide
+        {
+            get
+            {
+                var parts = Label.Select(ColouredBox).OfType<MmRect>().ToList();
+                return parts.Count > 0 && Places().Any(place => parts.Any(part =>
+                    place.X + part.X < SafeSide || place.X + part.Right > Sheet.PageWidth - SafeSide));
+            }
+        }
+
+        // White is not missed at the side.
+        private static MmRect? ColouredBox(PageItem item) => item switch
+        {
+            PictureItem picture => picture.Box,
+            _ when item.Colour == LabelColours.Paper => null,
+            OutlineItem border => border.Box,
+            ShapeItem { Points.Count: > 0 } shape => Around(shape.Points),
+            _ => null,
+        };
+
+        private static MmRect Around(IReadOnlyList<MmPoint> points)
+        {
+            var (left, top) = (points.Min(point => point.X), points.Min(point => point.Y));
+            return new(left, top, points.Max(point => point.X) - left, points.Max(point => point.Y) - top);
+        }
+
         /// <summary>Words, a barcode or a picture are where the printer can't print.</summary>
         /// <param name="printable">The part of the paper that the printer can reach.</param>
         public bool IsCutBy(MmRect printable)

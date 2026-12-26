@@ -130,6 +130,14 @@
         <Setter Property="Padding" Value="20,4" />
     </Style>
 
+    <!-- A less important action, only as text: on the rating card. -->
+    <Style x:Key="LinkButtonStyle" BasedOn="{StaticResource PlainButtonStyle}" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{ThemeResource SoftAccentTextBrush}" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+
     <!-- Only its icon, until the pointer is over it: the X in a box. -->
     <Style x:Key="InBoxButtonStyle" BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
         <Setter Property="AllowFocusOnInteraction" Value="False" />
@@ -219,6 +227,57 @@
                                 Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
                             <ContentPresenter
                                 x:Name="Words"
+                                Grid.Column="1"
+                                Content="{TemplateBinding Content}"
+                                Foreground="{TemplateBinding Foreground}"
+                                TextWrapping="Wrap" />
+                        </Grid>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- An action in the side menu, not a page of its own. It looks like MenuItemStyle. The icon is in Tag. -->
+    <Style x:Key="MenuButtonStyle" TargetType="Button">
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Hover" Background="{ThemeResource ControlHoverBrush}" Visibility="Collapsed" />
+                        <Grid Margin="13,0,8,0" VerticalAlignment="Center" ColumnSpacing="13">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                AutomationProperties.AccessibilityView="Raw"
+                                FontSize="17"
+                                Foreground="{TemplateBinding Foreground}"
+                                Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <ContentPresenter
                                 Grid.Column="1"
                                 Content="{TemplateBinding Content}"
                                 Foreground="{TemplateBinding Foreground}"

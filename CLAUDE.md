@@ -17,23 +17,26 @@ Read this at the start of every session. Technical facts and test rules are in N
 
 ## App
 - Four steps: Design, Sheet, Edit, Print.
-- Side menu: New label, My labels, Rate this app, Settings. An item shows only when it works: My labels and Rate this app come in M5.
+- Side menu: New label, My labels, Rate this app, Settings.
 - All label positions and sizes are stored in millimetres.
 - Label sheets are in `SheetLists.cs`. Never change an `Id` there, and change a measurement only when the user agrees. No label brand names, also not in comments or docs.
 - Settings and own sizes go through `AppSettings.Change`, never to another file.
+- Saved labels are `LabelFile`s, read and written only by `LabelStore`. What is new on a label must also go into `LabelFile`, and older files must still open. Never delete a damaged file.
+- Ask with `MayLeaveAsync` before anything takes away the label in the steps.
 - The pictures of sheets on the screen come from `SheetPicture`. Paper and labels are white in every theme.
 - Describe every page once as a `PageDrawing`. `PdfPages` makes the PDF from it, `XamlPage` the printed page and the preview (`LabelPicture`).
 - What is on a label comes only from `LabelLayout`, for the preview, the printed page and the PDF. The three views have everything at the same places. Examples are never printed.
 - Measure label text only with `LabelFont`, and place it with `LabelStack`: at least 6 pt, never outside the label. Never stretch a design.
 - Every line of label text has a `LabelFace` from `LabelFont.For`. Lines that PDFsharp can't draw (Hindi, Telugu, Arabic, Chinese and others) are outlines from `LetterShapes` in all three views. Never draw such a line as normal text in only one of them. If no font has a letter, tell the user.
 - What the user changes is in a `LabelLook`, one for each design. Barcodes always stay black on white.
-- The user's picture is a `LabelImage`, a copy in the app's own folder. Never keep the path of the original file. The placeholder for a picture is never printed.
+- The user's picture is a `LabelImage`, a copy in the app's own folder. Call `Keep` before saving a label. Never delete a picture that a saved label can have. Never keep the path of the original file. The placeholder for a picture is never printed.
 - Prices are text: never change or calculate them.
 - Print with `SheetPrinter` and XAML shapes and text, never with an image of the page. Never scale a page to fit. Wrong paper has a warning in the print window, and another one afterwards if `IsPaperRight` is false.
 - What is printed comes only from a `LabelJob`, for the preview of the sheet, the print and the PDF. The stripes, "Used" and the label edges are only in `SheetPreview`, never in a `PageDrawing`.
 - "Move right" and "Move down" are a `SheetMove`, saved for each sheet. The test page (`TestPage`) uses them too.
 - Save PDFs with `PdfFile.SaveAsync`: in the background, and never half a file.
 - Count finished prints and PDFs only with `FinishedJobs.Add`, never test pages.
+- The rating card comes only through `RatingPrompt`, by `RatingRules`. Everybody sees both "Rate this app" and "Send feedback": never ask first if the user is happy, never offer anything for a rating. Feedback emails have only the app name and version.
 - Make barcodes with `Barcode.Make` only. If one does not fit, tell the user: never squeeze it.
 - Never guess missing digits of a barcode from Excel.
 - Never copy label designs, sample products, prices, wording or artwork from other label apps. Use only our own designs and made-up products. Do not use label brand names in the app.
@@ -45,7 +48,7 @@ Read this at the start of every session. Technical facts and test rules are in N
 - The approved screens are in `design/`. Follow them. The folder is not in the app package.
 - All repeated user messages live in one place: `Messages.cs`, also the names and examples of the label fields. The app name is there and in Package.appxmanifest: change them together.
 - Never use NumberBox or spin buttons. Number fields are plain TextBoxes with one X button that resets the value (`ResetBox`). Fields for the words on a label are a `WordBox`. `Numbers` reads them: "38.1", "38,1" and "2 5/8" are all right.
-- A row of RadioButtons that is made for arrow keys uses `OneTabStop`.
+- A row of RadioButtons that is made for arrow keys uses `OneTabStop`. A search box is a `FindBox`.
 - Messages about a print or a saved file are in a `NoteBar`, not in a dialog.
 - No brush with a repeating gradient: WinUI then draws the colours beside it too dark.
 

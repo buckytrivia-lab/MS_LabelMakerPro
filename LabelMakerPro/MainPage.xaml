@@ -21,23 +21,38 @@
         </Grid.ColumnDefinitions>
 
         <Grid Margin="8" AutomationProperties.LandmarkType="Navigation" AutomationProperties.Name="{x:Bind local:Messages.MainMenu}">
-            <RadioButton
-                x:Name="NewLabelItem"
-                VerticalAlignment="Top"
-                Click="OnNewLabel"
-                Content="{x:Bind local:Messages.NewLabel}"
-                GroupName="Menu"
-                IsChecked="True"
-                Style="{StaticResource MenuItemStyle}"
-                Tag="&#xE710;" />
-            <RadioButton
-                x:Name="SettingsItem"
-                VerticalAlignment="Bottom"
-                Checked="OnSettings"
-                Content="{x:Bind local:Messages.Settings}"
-                GroupName="Menu"
-                Style="{StaticResource MenuItemStyle}"
-                Tag="&#xE713;" />
+            <StackPanel VerticalAlignment="Top" Spacing="4">
+                <RadioButton
+                    x:Name="NewLabelItem"
+                    Checked="OnLabelPart"
+                    Click="OnNewLabel"
+                    Content="{x:Bind local:Messages.NewLabel}"
+                    GroupName="Menu"
+                    Style="{StaticResource MenuItemStyle}"
+                    Tag="&#xE710;" />
+                <RadioButton
+                    x:Name="MyLabelsItem"
+                    Checked="OnMyLabels"
+                    Content="{x:Bind local:Messages.MyLabels}"
+                    GroupName="Menu"
+                    Style="{StaticResource MenuItemStyle}"
+                    Tag="&#xE8B7;" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Bottom" Spacing="4">
+                <Button
+                    x:Name="RateItem"
+                    Click="OnRate"
+                    Content="{x:Bind local:Messages.RateApp}"
+                    Style="{StaticResource MenuButtonStyle}"
+                    Tag="&#xE734;" />
+                <RadioButton
+                    x:Name="SettingsItem"
+                    Checked="OnSettings"
+                    Content="{x:Bind local:Messages.Settings}"
+                    GroupName="Menu"
+                    Style="{StaticResource MenuItemStyle}"
+                    Tag="&#xE713;" />
+            </StackPanel>
         </Grid>
 
         <Border
@@ -87,17 +102,56 @@
                                     FontWeight="SemiBold"
                                     Foreground="{ThemeResource TextBrush}" />
                             </TextBlock>
-                            <Button
-                                x:Name="BackButton"
-                                HorizontalAlignment="Left"
-                                AutomationProperties.Name="{x:Bind local:Messages.Back}"
-                                Click="OnBack"
-                                Style="{StaticResource BackButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <FontIcon FontSize="15" Glyph="&#xE72B;" />
-                                    <TextBlock Text="{x:Bind local:Messages.Back}" />
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Button
+                                        x:Name="BackButton"
+                                        AutomationProperties.Name="{x:Bind local:Messages.Back}"
+                                        Click="OnBack"
+                                        Style="{StaticResource BackButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <FontIcon FontSize="15" Glyph="&#xE72B;" />
+                                            <TextBlock Text="{x:Bind local:Messages.Back}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <!-- Only in the Edit and Print steps. For a moment it says "Saved". -->
+                                    <Button
+                                        x:Name="SaveLabelButton"
+                                        AutomationProperties.Name="{x:Bind local:Messages.SaveLabel}"
+                                        Click="OnSaveLabel"
+                                        Style="{StaticResource BackButtonStyle}">
+                                        <Grid>
+                                            <StackPanel x:Name="SaveLabelWords" Orientation="Horizontal" Spacing="10">
+                                                <FontIcon FontSize="17" Glyph="&#xE74E;" />
+                                                <TextBlock Text="{x:Bind local:Messages.SaveLabel}" />
+                                            </StackPanel>
+                                            <StackPanel
+                                                x:Name="LabelSavedWords"
+                                                HorizontalAlignment="Center"
+                                                Opacity="0"
+                                                Orientation="Horizontal"
+                                                Spacing="8">
+                                                <FontIcon FontSize="17" Foreground="{ThemeResource GoodTextBrush}" Glyph="&#xE930;" />
+                                                <TextBlock Foreground="{ThemeResource GoodTextBrush}" Text="{x:Bind local:Messages.LabelSaved}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
                                 </StackPanel>
-                            </Button>
+                                <!-- Only in the Print step. In a small window it needs two lines. -->
+                                <TextBlock
+                                    x:Name="CountText"
+                                    Grid.Column="1"
+                                    Margin="0,0,16,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="15"
+                                    Foreground="{ThemeResource QuietTextBrush}"
+                                    HorizontalTextAlignment="Right"
+                                    TextWrapping="Wrap" />
+                            </Grid>
                             <Button
                                 x:Name="NextButton"
                                 Grid.Column="1"
@@ -115,12 +169,6 @@
                                 Grid.Column="1"
                                 Orientation="Horizontal"
                                 Spacing="12">
-                                <TextBlock
-                                    x:Name="CountText"
-                                    Margin="0,0,4,0"
-                                    VerticalAlignment="Center"
-                                    FontSize="15"
-                                    Foreground="{ThemeResource QuietTextBrush}" />
                                 <Button
                                     x:Name="SaveButton"
                                     AutomationProperties.Name="{x:Bind local:Messages.SaveAsPdf}"
@@ -145,6 +193,14 @@
                         </Grid>
                     </Border>
                 </Grid>
+
+                <!-- MyLabelsView, when it is first opened. -->
+                <ContentControl
+                    x:Name="MyLabelsPart"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch"
+                    IsTabStop="False"
+                    Visibility="Collapsed" />
 
                 <!-- SettingsView, when it is first opened. -->
                 <ContentControl

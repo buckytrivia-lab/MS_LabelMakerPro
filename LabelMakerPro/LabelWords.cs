@@ -1,6 +1,6 @@
 namespace LabelMakerPro
 {
-    /// <summary>What the user has typed, for all designs. It lives until the user starts a new label or closes the app.</summary>
+    /// <summary>What the user has typed, for all designs. It lives until the user starts a new label, opens a saved one or closes the app.</summary>
     public sealed class LabelWords
     {
         private readonly Dictionary<LabelField, string> _texts = [];
