@@ -1,19 +1,24 @@
 namespace LabelMakerPro
 {
     /// <summary>
-    /// The same label a number of times, on one sheet or more. It makes the pages for the preview, the printer and the
-    /// PDF, so they can't differ. Nothing in it changes, so a PDF can be made from it in the background.
+    /// Labels on one sheet or more: one label a number of times, or one for each row of a list, with the copies of a row one
+    /// after the other. It makes the pages for the preview, the printer and the PDF, so they can't differ. Nothing in it
+    /// changes, so a PDF can be made from it in the background.
     /// </summary>
-    /// <param name="Label">What is printed on one label, from its top left corner.</param>
+    /// <param name="Labels">What is printed on each different label, from its top left corner.</param>
     /// <param name="First">The first empty label of the first sheet. The labels before it are used already.</param>
-    /// <param name="Count">How many labels, on all sheets together.</param>
+    /// <param name="Copies">How many of each.</param>
     /// <param name="Move">The correction for the printer.</param>
-    public sealed record LabelJob(LabelSheet Sheet, IReadOnlyList<PageItem> Label, int First, int Count, SheetMove Move, bool HasOutlines)
+    public sealed record LabelJob(
+        LabelSheet Sheet, IReadOnlyList<IReadOnlyList<PageItem>> Labels, int First, int Copies, SheetMove Move, bool HasOutlines)
     {
         public const int MostLabels = 2000;
 
         // In millimetres. Wide enough to cut along, and not black: it stays on the label if the cut is not exact.
         private const double OutlineWidth = 0.2;
+
+        /// <summary>How many labels, on all sheets together.</summary>
+        public int Count => Labels.Count * Copies;
 
         public int PageCount => (First - 1 + Count + Sheet.Count - 1) / Sheet.Count;
 
@@ -21,6 +26,9 @@ namespace LabelMakerPro
         /// <param name="page">From 1.</param>
         public (int From, int To) LabelsOn(int page) =>
             (page == 1 ? First : 1, Math.Min(Sheet.Count, First - 1 + Count - (page - 1) * Sheet.Count));
+
+        /// <summary>Which of the labels is at a place.</summary>
+        private int IndexAt(int page, int number) => ((page - 1) * Sheet.Count + number - First) / Copies;
 
         /// <param name="page">From 1.</param>
         public PageDrawing GetPage(int page)
@@ -30,7 +38,7 @@ namespace LabelMakerPro
             for (var number = from; number <= to; number++)
             {
                 var place = Sheet.GetLabel(number, Move.Right, Move.Down);
-                items.AddRange(Label.Select(item => item.Move(place.X, place.Y)));
+                items.AddRange(Labels[IndexAt(page, number)].Select(item => item.Move(place.X, place.Y)));
                 if (HasOutlines) items.Add(Outline(Sheet, place) with { Colour = LabelColours.Outline });
             }
             return new(Sheet.PageWidth, Sheet.PageHeight, items);
@@ -55,9 +63,7 @@ namespace LabelMakerPro
         {
             get
             {
-                var parts = Label.Select(ColouredBox).OfType<MmRect>().ToList();
-                return parts.Count > 0 && Places().Any(place => parts.Any(part =>
-                    place.X + part.X < SafeSide || place.X + part.Right > Sheet.PageWidth - SafeSide));
+                return IsAnyPart(ColouredBox, part => part.X < SafeSide || part.Right > Sheet.PageWidth - SafeSide);
             }
         }
 
@@ -79,10 +85,22 @@ namespace LabelMakerPro
 
         /// <summary>Words, a barcode or a picture are where the printer can't print.</summary>
         /// <param name="printable">The part of the paper that the printer can reach.</param>
-        public bool IsCutBy(MmRect printable)
+        public bool IsCutBy(MmRect printable) => IsAnyPart(item => item.MustBeWhole, part => !IsInside(part, printable));
+
+        // Every label at every place where it is printed. A row of a list can be at the side of the paper only once.
+        private bool IsAnyPart(Func<PageItem, MmRect?> boxOf, Func<MmRect, bool> isWrong)
         {
-            var parts = Label.Select(item => item.MustBeWhole).OfType<MmRect>().ToList();
-            return Places().Any(place => parts.Any(part => !IsInside(part.Move(place.X, place.Y), printable)));
+            var parts = Labels.Select(label => label.Select(boxOf).OfType<MmRect>().ToList()).ToList();
+            var isOneLabel = Labels.Count == 1;
+            return Enumerable.Range(1, isOneLabel ? Math.Min(PageCount, 2) : PageCount).Any(page =>
+            {
+                var (from, to) = LabelsOn(page);
+                return Enumerable.Range(from, to - from + 1).Any(number =>
+                {
+                    var place = Sheet.GetLabel(number, Move.Right, Move.Down);
+                    return parts[IndexAt(page, number)].Any(part => isWrong(part.Move(place.X, place.Y)));
+                });
+            });
         }
 
         // Every place where a label is printed, once.

@@ -21,14 +21,19 @@ namespace LabelMakerPro
         private readonly SheetView _sheetView = new() { Visibility = Visibility.Collapsed };
 
         private readonly EditView _editView = new() { Visibility = Visibility.Collapsed };
+        private readonly RowsView _rowsView = new() { Visibility = Visibility.Collapsed };
         private readonly PrintView _printView = new() { Visibility = Visibility.Collapsed };
         private readonly LabelWords _words = new();
         private readonly LabelLooks _looks = new();
+        private readonly LabelSource _source = new();
         private readonly DispatcherQueueTimer _savedTimer;
         private MyLabelsView? _myLabels;
 
         // The file of the label in the steps, its name and what it has in it. Null if the label was never saved.
         private (string Id, string Name, string Content)? _saved;
+
+        // In the Edit step: the look of all labels of the list is being changed.
+        private bool _isLook;
 
         // A question is open, or a label is being opened.
         private bool _isAsking;
@@ -51,10 +56,22 @@ namespace LabelMakerPro
             StepPart.Children.Add(_designView);
             StepPart.Children.Add(_sheetView);
             StepPart.Children.Add(_editView);
+            StepPart.Children.Add(_rowsView);
             StepPart.Children.Add(_printView);
             _designView.Changed += (_, _) => ShowSelected();
             _sheetView.Changed += (_, _) => ShowNext();
-            _editView.Changed += (_, _) => ShowNext();
+            _designView.ListOpened += (_, list) => UseList(list, false);
+            _editView.Changed += (_, _) =>
+            {
+                // Another look can make a text too long, or a barcode impossible.
+                if (_isLook) _rowsView.Check();
+                else ShowNext();
+            };
+            _editView.ListAsked += (_, _) => ShowSource(true);
+            _rowsView.Changed += (_, _) => ShowNext();
+            _rowsView.TypeAsked += (_, _) => ShowSource(false);
+            _rowsView.ListOpened += UseList;
+            _rowsView.LookAsked += (_, row) => ShowLook(row);
             _printView.Changed += (_, _) => ShowPrintButtons();
             _printView.IsHere = () => _step == PrintStep && LabelPart.Visibility == Visibility.Visible;
             _savedTimer = DispatcherQueue.CreateTimer();
@@ -73,21 +90,81 @@ namespace LabelMakerPro
             if (step == _step) return;
 
             _step = step;
+            _isLook = false;
+            if (step != EditStep) _rowsView.Stop();
+            if (step == PrintStep) _designView.StopOpening();
             if (step == SheetStep) _sheetView.ShowRoundFirst(_designView.Design.Kind == DesignKind.RoundJar);
-            if (step == EditStep) _editView.Start(_designView.Design, _words, _looks, _sheetView.Sheet);
-            if (step == PrintStep) _printView.Start(_designView.Design, _words, _looks[_designView.Design.Kind], _sheetView.Sheet);
+            if (step == EditStep) StartEdit();
+            if (step == PrintStep) _printView.Start(_designView.Design, _words, _looks[_designView.Design.Kind], _sheetView.Sheet, _source.ListInUse);
             ShowStep();
             ScreenReader.Say(this, Messages.StepHere(step));
 
             if (step == EditStep)
             {
-                _editView.FocusFirst();
+                if (_source.UsesList) _rowsView.FocusFirst();
+                else _editView.FocusFirst();
                 return;
             }
             // A button that is gone or off can't keep the keyboard.
             var button = step == 1 ? NextButton : step == PrintStep && PrintButton.IsEnabled ? PrintButton
                 : step == PrintStep || !NextButton.IsEnabled ? BackButton : null;
             button?.Focus(FocusState.Programmatic);
+        }
+
+        // ---- The Edit step: typed words or a list ----
+
+        private void StartEdit()
+        {
+            if (_source.UsesList) _rowsView.Start(_designView.Design, _words, _looks, _sheetView.Sheet, _source);
+            else _editView.Start(_designView.Design, _words, _looks, _sheetView.Sheet);
+        }
+
+        /// <summary>The user has chosen "Type it" or "Use a list", or goes back from the look to the list.</summary>
+        private void ShowSource(bool usesList)
+        {
+            var wasLook = _isLook;
+            (_source.UsesList, _isLook) = (usesList, false);
+            if (!usesList) _rowsView.Stop();
+            StartEdit();
+            ShowStep();
+            // The keyboard stays where the user is: on the switch, which the other page has too.
+            if (wasLook) _rowsView.FocusLook();
+            else if (usesList) _rowsView.FocusSource();
+            else _editView.FocusSource();
+        }
+
+        private void ShowLook(ListRow row)
+        {
+            if (_source.ListInUse is not { } list) return;
+
+            _isLook = true;
+            _editView.StartLook(_designView.Design, _words, _looks, _sheetView.Sheet, list, row);
+            ShowStep();
+            _editView.FocusFirst();
+        }
+
+        /// <summary>The user has opened a list, or the same one again.</summary>
+        private void UseList(LabelList list, bool isAgain)
+        {
+            IReadOnlyList<ListSlot> gone = [];
+            if (_source.List is { } before)
+            {
+                before.StopChecking();
+                // A saved label doesn't know where its file is.
+                isAgain |= before.Path is null && before.FileName.Equals(list.FileName, StringComparison.OrdinalIgnoreCase);
+                gone = list.TakeOver(before, isAgain);
+            }
+            if (!isAgain) _printView.ResetCopies();
+            (_source.List, _source.UsesList) = (list, true);
+            _designView.ShowList(list);
+            if (_step == EditStep)
+            {
+                _isLook = false;
+                StartEdit();
+                ShowStep();
+                if (isAgain) _rowsView.ShowOpenedAgain(gone);
+            }
+            else ShowNext();
         }
 
         private void ShowStep()
@@ -100,6 +177,9 @@ namespace LabelMakerPro
             ShowIn(_designView, DesignStep);
             ShowIn(_sheetView, SheetStep);
             ShowIn(_editView, EditStep);
+            ShowIn(_rowsView, EditStep);
+            if (_source.UsesList && !_isLook) _editView.Visibility = Visibility.Collapsed;
+            else _rowsView.Visibility = Visibility.Collapsed;
             ShowIn(_printView, PrintStep);
             ShowIn(PrintButtons, PrintStep);
             ShowIn(CountText, PrintStep);
@@ -115,21 +195,22 @@ namespace LabelMakerPro
 
         private void ShowNext()
         {
-            var words = Messages.Next[_step - 1];
+            var isList = _step == EditStep && _source.UsesList;
+            var words = isList && _rowsView.Count > 0 ? Messages.PrintLabels(_rowsView.Count) : Messages.Next[_step - 1];
             NextText.Text = words ?? "";
             AutomationProperties.SetName(NextButton, words ?? "");
             NextButton.Visibility = words is null ? Visibility.Collapsed : Visibility.Visible;
             NextButton.IsEnabled = _step switch
             {
                 SheetStep => _sheetView.CanGoOn,
-                EditStep => _editView.CanGoOn,
+                EditStep => isList ? _rowsView.CanGoOn : _editView.CanGoOn,
                 _ => true,
             };
             SaveLabelButton.IsEnabled = _saved is not null || HasWork;
         }
 
         /// <summary>Something is typed or changed.</summary>
-        private bool HasWork => _words.IsAnythingTyped || _looks.IsAnythingChanged;
+        private bool HasWork => _words.IsAnythingTyped || _looks.IsAnythingChanged || _source.List is not null;
 
         private void ShowPrintButtons()
         {
@@ -241,12 +322,23 @@ namespace LabelMakerPro
             _saved = null;
             _words.Clear();
             _looks.Clear();
+            ClearList();
             _printView.Reset();
             _designView.Reset();
             _sheetView.Reset();
             ShowSaved(false);
             GoTo(DesignStep);
             ShowNext();
+        }
+
+        private void ClearList()
+        {
+            _source.List?.StopChecking();
+            _source.Clear();
+            _isLook = false;
+            _designView.StopOpening();
+            _designView.ShowList(null);
+            _rowsView.Stop();
         }
 
         private async Task OpenAsync(SavedLabel saved, bool toPrint)
@@ -279,7 +371,13 @@ namespace LabelMakerPro
                 foreach (var (kind, look) in looks) _looks[kind] = look;
                 _designView.Choose(file.Design);
                 _sheetView.Use(file.Sheet);
-                _printView.Reset(file.Sheet, file.Count);
+                ClearList();
+                if (file.List is { } list)
+                {
+                    (_source.List, _source.UsesList) = (list.Open(file.Design), list.IsUsed);
+                    _designView.ShowList(_source.List);
+                }
+                _printView.Reset(file.Sheet, file.Count, file.List?.Copies ?? 1);
                 // Not the content of the file: a missing picture or font is not something that the user has changed.
                 _saved = (saved.Id, file.Name, MakeFile("").Content());
                 ShowSaved(false);
@@ -292,13 +390,20 @@ namespace LabelMakerPro
             if (toPrint && _step == PrintStep) return;
             GoTo(EditStep);
             // Not if there is nothing to print, or if the barcode is wrong: then the user sees that here.
-            if (toPrint && _editView.CanGoOn) GoTo(PrintStep);
+            if (!toPrint) return;
+            if (_source.ListInUse is { } rows)
+            {
+                // All rows are checked first. The user may do something else meanwhile.
+                for (Task? checking = null; checking != rows.Checking;) await (checking = rows.Checking);
+                if (_step == EditStep && !_isLook && _source.ListInUse == rows && LabelPart.Visibility == Visibility.Visible && _rowsView.CanGoOn) GoTo(PrintStep);
+            }
+            else if (_editView.CanGoOn) GoTo(PrintStep);
         }
 
         // ---- Saving ----
 
         private LabelFile MakeFile(string name) =>
-            LabelFile.Make(name, _designView.Design, _words, _looks, _sheetView.Sheet, _printView.WantedOn(_sheetView.Sheet));
+            LabelFile.Make(name, _designView.Design, _words, _looks, _sheetView.Sheet, _printView.WantedOn(_sheetView.Sheet), _source, _printView.Copies);
 
         /// <summary>The user would lose something.</summary>
         private bool IsUnsaved => _saved is { } saved ? MakeFile("").Content() != saved.Content : HasWork;
@@ -316,7 +421,7 @@ namespace LabelMakerPro
                 var name = _saved?.Name;
                 if (name is null)
                 {
-                    var words = FileNames.FirstWords(_designView.Design, _words) ?? _designView.Design.Name;
+                    var words = _source.ListInUse is { } list ? FileNames.For(list) : FileNames.FirstWords(_designView.Design, _words) ?? _designView.Design.Name;
                     name = await Dialogs.AskNameAsync(Messages.SaveLabelTitle, words, Messages.Save);
                     if (name is null) return false;
                 }

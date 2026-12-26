@@ -99,6 +99,9 @@ namespace LabelMakerPro
         public LabelField? CodeField =>
             Fields.Contains(LabelField.Barcode) ? LabelField.Barcode : Fields.Contains(LabelField.QrText) ? LabelField.QrText : null;
 
+        /// <summary>It has a barcode whose type the user can choose.</summary>
+        public bool HasBarcodeKind => CodeField == LabelField.Barcode;
+
         /// <summary>The offer panel, the band, the strip or the ring. The user can change its colour.</summary>
         public bool HasColouredPart => Kind is DesignKind.OfferTag or DesignKind.NameBadge or DesignKind.FileLabel or DesignKind.RoundJar;
 

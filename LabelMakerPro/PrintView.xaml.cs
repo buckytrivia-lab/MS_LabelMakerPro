@@ -17,14 +17,15 @@ namespace LabelMakerPro
         // Sending fewer pages is over before anybody can read how far it is.
         private const int ManyPages = 20;
 
-        private LabelDesign _design = LabelDesign.All[0];
-        private LabelWords _words = new();
         private LabelSheet _sheet = SheetLists.A4[0];
-        private IReadOnlyList<PageItem> _label = [];
+        // One, or one for each row of a list.
+        private IReadOnlyList<IReadOnlyList<PageItem>> _labels = [];
+        private bool _isList;
+        private string _fileName = "";
         private int _first = 1;
         private int _page = 1;
 
-        // Null while the text in the box is wrong.
+        // Of the label, or of each row of the list. Null while the text in the box is wrong.
         private int? _count;
         private SheetMove? _move;
         private bool _isFilling;
@@ -44,7 +45,6 @@ namespace LabelMakerPro
         public PrintView()
         {
             InitializeComponent();
-            CountBox.Header = CountBox.SpokenName = Messages.HowMany;
             CountBox.MaxLength = 12;
             CountBox.Changed += (_, _) => Check();
             foreach (var (box, name) in new[] { (RightBox, Messages.MoveRight), (DownBox, Messages.MoveDown) })
@@ -72,38 +72,49 @@ namespace LabelMakerPro
         public bool CanPrint => Job is not null && !_isBusy;
 
         /// <summary>"18 labels on 1 sheet". Empty while the number is wrong.</summary>
-        public string CountText => _count is { } count ? Messages.LabelsOnSheets(count, MakeJob(count, default).PageCount) : "";
+        public string CountText => _count is { } count && MakeJob(count, default) is var job ? Messages.LabelsOnSheets(job.Count, job.PageCount) : "";
 
         // What would be printed now.
         private LabelJob? Job => _count is { } count && _move is { } move ? MakeJob(count, move) : null;
 
-        private LabelJob MakeJob(int count, SheetMove move) => new(_sheet, _label, _first, count, move, OutlinesSwitch.IsOn);
+        private LabelJob MakeJob(int count, SheetMove move) => new(_sheet, _labels, _first, count, move, OutlinesSwitch.IsOn);
 
-        // One full sheet, from the first empty label.
-        private int UsualCount => Math.Min(_sheet.Count - _first + 1, LabelJob.MostLabels);
+        // One full sheet, from the first empty label. With a list, one label for each row.
+        private int UsualCount => _isList ? 1 : Math.Min(_sheet.Count - _first + 1, LabelJob.MostLabels);
 
         /// <summary>How many labels a saved label should have. Null for one full sheet, also if some labels of it are used.</summary>
         /// <param name="sheet">For another sheet than the last one, the number starts again.</param>
         public int? WantedOn(LabelSheet sheet) => sheet == _sheet ? _wanted : null;
 
+        /// <summary>How many of each row of a list.</summary>
+        public int Copies { get; private set; } = 1;
+
+        /// <summary>For another list, the copies start again. The first empty label stays: the sheet in the printer is the same.</summary>
+        public void ResetCopies() => (Copies, _page) = (1, 1);
+
         /// <summary>Call it when the user comes to this step. On the same sheet, everything is still as it was.</summary>
-        public void Start(LabelDesign design, LabelWords words, LabelLook look, LabelSheet sheet)
+        /// <param name="list">Its ticked rows are printed, and not the words. All of its rows must be checked. Null if there is none.</param>
+        public void Start(LabelDesign design, LabelWords words, LabelLook look, LabelSheet sheet, LabelList? list)
         {
-            var isSame = sheet == _sheet && _label.Count > 0;
+            var isSame = sheet == _sheet && _labels.Count > 0;
+            var isSameBox = isSame && _isList == list is not null && (!_isList || Copies == _count);
             _wanted = WantedOn(sheet);
-            (_design, _words, _sheet) = (design, words, sheet);
-            _label = LabelLayout.Make(design, words, look, sheet, LabelView.Print).Items;
+            (_sheet, _isList) = (sheet, list is not null);
+            _fileName = list is null ? FileNames.For(design, words) : FileNames.For(list);
+            _labels = list is null ? new[] { LabelLayout.Make(design, words, look, sheet, LabelView.Print).Items }
+                : list.Rows.Where(row => row.IsTicked).Select(row => row.Label!.Items).ToList();
+            CountBox.Header = CountBox.SpokenName = _isList ? Messages.CopiesOfEach : Messages.HowMany;
             PaperText.Text = Messages.PrinterPaper(sheet.Paper);
             ChoicesPart.ChangeView(null, 0, null, true);
             // It may be about another label.
             if (!_isBusy) Note.Hide();
 
             _isFilling = true;
-            if (!isSame)
+            if (!isSame) (_first, _page) = (1, 1);
+            if (!isSameBox)
             {
-                (_first, _page) = (1, 1);
                 CountBox.FirstText = $"{UsualCount}";
-                CountBox.Text = $"{_wanted ?? UsualCount}";
+                CountBox.Text = $"{(_isList ? Copies : _wanted ?? UsualCount)}";
             }
             var move = SheetMove.Of(sheet);
             RightBox.Text = Numbers.WriteMove(move.Right);
@@ -115,11 +126,12 @@ namespace LabelMakerPro
         }
 
         /// <summary>For a new label, or for a saved one with its sheet and the number of its labels.</summary>
-        public void Reset(LabelSheet? sheet = null, int? count = null)
+        public void Reset(LabelSheet? sheet = null, int? count = null, int copies = 1)
         {
-            _label = [];
+            // From here to Start, nothing in the boxes counts: they still have the numbers of the label before.
+            _labels = [];
             if (sheet is not null) _sheet = sheet;
-            _wanted = count;
+            (_wanted, Copies) = (count, copies);
             OutlinesSwitch.IsOn = false;
             if (!_isBusy) Note.Hide();
         }
@@ -131,13 +143,17 @@ namespace LabelMakerPro
 
         private void Check()
         {
-            if (_isFilling) return;
+            if (_isFilling || _labels.Count == 0) return;
 
             _turn++;
-            _count = Numbers.ReadCount(CountBox.Text) is { } count and >= 1 and <= LabelJob.MostLabels ? count : null;
+            var (read, most) = (Numbers.ReadCount(CountBox.Text), LabelJob.MostLabels / _labels.Count);
+            _count = read is { } count && count >= 1 && count <= most ? count : null;
+            if (_isList) Copies = _count ?? Copies;
             // A full sheet stays one when the first empty label changes, and a number stays that number.
-            if (_count is { } typed && typed != (_wanted ?? UsualCount)) _wanted = typed == UsualCount ? null : typed;
-            CountBox.Error = _count is null ? Messages.TypeCount(LabelJob.MostLabels) : null;
+            else if (_count is { } typed && typed != (_wanted ?? UsualCount)) _wanted = typed == UsualCount ? null : typed;
+            CountBox.Error = _count is not null ? null
+                : _isList && read is > 1 and <= LabelJob.MostLabels ? Messages.TooManyCopies(_labels.Count, read.Value, LabelJob.MostLabels)
+                : Messages.TypeCount(most);
 
             var (right, down) = (ReadMove(RightBox), ReadMove(DownBox));
             _move = right is { } x && down is { } y ? new(x, y) : null;
@@ -411,7 +427,7 @@ namespace LabelMakerPro
             try
             {
                 if (!await PrintReminder.MayGoOnAsync(size, sheet.Paper)) return;
-                if (await PickAsync(job is null ? Messages.TestPageFileName(sheet) : FileNames.For(_design, _words)) is not { } path) return;
+                if (await PickAsync(job is null ? Messages.TestPageFileName(sheet) : _fileName) is not { } path) return;
 
                 using var cancel = new CancellationTokenSource();
                 Note.ShowBusy(Messages.Saving, cancel.Cancel);

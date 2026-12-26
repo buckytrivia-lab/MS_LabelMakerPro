@@ -13,11 +13,15 @@ namespace LabelMakerPro
 
         private readonly List<DesignCard> _all = [.. LabelDesign.All.Select(design => new DesignCard(design))];
         private DesignCard _chosen;
+        private readonly ListOpening _opening;
         private bool _isFilling;
 
         public DesignView()
         {
             InitializeComponent();
+            _opening = new(Note);
+            _opening.Opened += (list, _) => ListOpened?.Invoke(this, list);
+            ShowList(null);
             _chosen = _all[0];
             foreach (var group in Enum.GetValues<DesignGroup>())
             {
@@ -37,7 +41,39 @@ namespace LabelMakerPro
         /// <summary>The user has chosen another design.</summary>
         public event EventHandler? Changed;
 
+        /// <summary>The user has opened a list.</summary>
+        public event EventHandler<LabelList>? ListOpened;
+
         public LabelDesign Design => _chosen.Design;
+
+        /// <summary>The bar at the bottom, with the list that is open.</summary>
+        public void ShowList(LabelList? list)
+        {
+            ListTitle.Text = list is null ? Messages.HaveList : Messages.ListReady(list.FileName, list.Rows.Count);
+            ListText.Text = list is null ? Messages.AboutHaveList : Messages.ListIsOpen;
+            OpenListButton.Content = list is null ? Messages.OpenList : Messages.OpenAnotherList;
+        }
+
+        /// <summary>The user goes on with something else.</summary>
+        public void StopOpening()
+        {
+            _opening.Stop();
+            Note.Hide();
+        }
+
+        private async void OnOpenList(object sender, RoutedEventArgs e)
+        {
+            await _opening.PickAsync();
+            OpenListButton.Focus(FocusState.Programmatic);
+        }
+
+        private void OnDragOver(object sender, DragEventArgs e) => DroppedFiles.Accept(e, Messages.DropList);
+
+        private async void OnDrop(object sender, DragEventArgs e)
+        {
+            e.Handled = true;
+            await _opening.DropAsync(e.DataView, e.GetDeferral().Complete);
+        }
 
         /// <summary>As at the start of the app.</summary>
         public void Reset() => Choose(_all[0].Design.Kind);

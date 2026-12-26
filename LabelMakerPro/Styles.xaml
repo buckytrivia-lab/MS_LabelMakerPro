@@ -111,6 +111,26 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- The table of a list: a value, the one in the first column, one that is not from the row, and one with a problem. -->
+    <Style x:Key="CellStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Foreground" Value="{ThemeResource TextBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style x:Key="FirstCellStyle" BasedOn="{StaticResource CellStyle}" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="QuietCellStyle" BasedOn="{StaticResource CellStyle}" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource QuietTextBrush}" />
+    </Style>
+
+    <Style x:Key="WrongCellStyle" BasedOn="{StaticResource CellStyle}" TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource WarningTextBrush}" />
+    </Style>
+
     <Style x:Key="PlainButtonStyle" BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
         <Setter Property="FontSize" Value="15" />
         <Setter Property="MinHeight" Value="36" />
@@ -605,6 +625,68 @@
                                 FontSize="{TemplateBinding FontSize}"
                                 Foreground="{ThemeResource QuietTextBrush}" />
                         </StackPanel>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A row in the table of a list. The chosen one has a blue bar at the left, over the row, so that nothing moves. -->
+    <Style x:Key="TableRowStyle" TargetType="ListViewItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListViewItem">
+                    <Grid Background="Transparent">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Hover.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Chosen.Visibility" Value="Visible" />
+                                        <Setter Target="Bar.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerOverSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Chosen.Visibility" Value="Visible" />
+                                        <Setter Target="Bar.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PressedSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Chosen.Visibility" Value="Visible" />
+                                        <Setter Target="Bar.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border x:Name="Hover" Background="{ThemeResource ControlHoverBrush}" Visibility="Collapsed" />
+                        <Border x:Name="Chosen" Background="{ThemeResource ControlHoverBrush}" Visibility="Collapsed" />
+                        <ContentPresenter
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <Border
+                            x:Name="Bar"
+                            Width="4"
+                            HorizontalAlignment="Left"
+                            Background="{ThemeResource AccentBrush}"
+                            Visibility="Collapsed" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

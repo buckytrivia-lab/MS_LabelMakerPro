@@ -39,8 +39,11 @@ Read this at the start of every session. Technical facts and test rules are in N
 - Save PDFs with `PdfFile.SaveAsync`: in the background, and never half a file.
 - Count finished prints and PDFs only with `FinishedJobs.Add`, never test pages.
 - The rating card comes only through `RatingPrompt`, by `RatingRules`. Everybody sees both "Rate this app" and "Send feedback": never ask first if the user is happy, never offer anything for a rating. Feedback emails have only the app name and version.
+- A list is a `LabelList`: read only by `ExcelList` and `CsvList`, in the background, and the user's file is never changed. What goes where is a `ListPlan`, for the table, the preview and the print. Never save or log its path or its contents; a saved label has a `SavedList` with the file name only.
+- A row with a blocking problem (`RowCheck.IsBlocked`) can never be ticked or printed. Every problem is shown in words, not only with colour.
+- A `LabelJob` has one label for each row and the number of copies. Labels without a list are a job with one label.
 - Make barcodes with `Barcode.Make` only. If one does not fit, tell the user: never squeeze it.
-- Never guess missing digits of a barcode from Excel.
+- Never guess missing digits of a barcode from a list, also not the check digit.
 - Never copy label designs, sample products, prices, wording or artwork from other label apps. Use only our own designs and made-up products. Do not use label brand names in the app.
 
 ## UI

@@ -263,6 +263,165 @@ namespace LabelMakerPro
         public const string LettersMissing =
             "This PC has no font for some of these letters. They would be printed as empty boxes. Please use other letters.";
 
+        // ---- A list from Excel ----
+
+        public const string TypeIt = "Type it";
+        public const string UseList = "Use a list";
+        public const string WordsFrom = "Where the words come from";
+        public const string HaveList = "Have a list in Excel?";
+        public const string AboutHaveList = "Make one label for every row, all at once.";
+        public const string OpenList = "Open a list";
+        public const string OpenAnotherList = "Open another list";
+        public const string OpenAgain = "Open again";
+        public const string AboutOpenAgain = "Reads the same file again, after you have changed it in Excel";
+        public const string ListIsOpen = "Now choose a design and a sheet. Your list is waiting in step 3.";
+        public const string OneForEveryRow = "One label for every row";
+        public const string NoListYet = "Make one label for every row of your list";
+        public const string AboutNoList =
+            "Open a list from Excel (.xlsx) or a .csv file. You can also drop the file here.\n\n"
+            + "It helps if the first row has headings, such as Product, Price and Barcode. Your file is never changed.";
+        public const string OpeningList = "Opening the list...";
+        public const string ListFiles = "Excel lists";
+        public const string DropList = "Open this list";
+        public const string OneList = "Drop only one file.";
+        public const string ListNotOpened = "This list can't be opened";
+        public const string ListNotOpenedAgain = "The list could not be opened again. Your rows are still here.";
+        public const string ListOpenedAgain = "The list is up to date";
+        public static string ColumnsGone(IReadOnlyList<string> places) =>
+            $"The column for {string.Join(", ", places.Select(place => $"“{place}”"))} is not in the list any more. Choose another one above the table.";
+        public const string SavedCopy = "Copy saved with your label";
+
+        public static string AboutList(ListProblem problem) => problem switch
+        {
+            ListProblem.NotFound => "The file is not there any more. It may have been moved, renamed or deleted.",
+            ListProblem.CannotOpen => "Another program is using this file, or you may not open it. Close it there and try again.",
+            ListProblem.OldOrPassword => "It is an old Excel file (.xls), or it has a password. Open it in Excel, choose Save As, and save it as .xlsx without a password.",
+            ListProblem.Empty => "There is nothing in it. The app reads the first sheet of the file.",
+            ListProblem.WrongKind => "Choose an Excel file (.xlsx) or a .csv file.",
+            ListProblem.TooLarge => "This file is too large. Copy the rows that you need into a new Excel file, and open that one.",
+            _ => "The file is damaged, or it is not an Excel list. Open it in Excel and save it again as .xlsx.",
+        };
+
+        public static string Rows(int count) => $"{WholeNumber(count)} {(count == 1 ? "row" : "rows")}";
+        public static string FirstRows(int count) => $"Only the first {Rows(count)}";
+        public static readonly string ListTooLongTitle = $"This list has more than {Rows(ExcelList.MostRows)}";
+        public static readonly string ListTooLongText =
+            $"Only the first {Rows(ExcelList.MostRows)} are used. Put the others into a second file, and print them after these.";
+
+        public const string RowsOfList = "Rows of your list";
+        public const string TickAll = "Tick all";
+        public const string PrintRow = "Print this row";
+        public const string FirstRowIsHeadings = "First row has headings";
+        public const string LeaveEmpty = "Leave empty";
+        public const string ChooseColumns = "Choose above the table which column goes where. Then your labels show here.";
+        public const string RowIsTicked = "ticked";
+        public const string RowIsNotTicked = "not ticked";
+        public const string Checking = "Checking the rows...";
+        public const string NoBarcode = "No barcode";
+        public const string ErrorInExcel = "Error in Excel";
+
+        /// <summary>For a drop-down above the table. For screen readers.</summary>
+        public static string ColumnFor(string place) => $"Column for {char.ToLowerInvariant(place[0])}{place[1..]}";
+
+        /// <summary>What is above a column of the table.</summary>
+        public static string SlotName(ListSlot slot, DesignKind design, BarcodeKind barcode) => slot.Field switch
+        {
+            LabelField.Address => slot.Line switch { 0 => "First line", 1 => "Second line", 2 => "Third line", _ => "Fourth line" },
+            LabelField.Details => "Details",
+            LabelField.Barcode when barcode != BarcodeKind.Qr => "Barcode",
+            LabelField.Barcode or LabelField.QrText => "QR text",
+            _ => FieldName(slot.Field, design, barcode),
+        };
+
+        /// <summary>A column in a drop-down: its heading, or its letter and its first words.</summary>
+        /// <param name="number">From 1 for A.</param>
+        public static string ColumnName(int number, string heading, string firstWords, bool isOnlyOne)
+        {
+            var letter = "";
+            for (var rest = number; rest > 0; rest = (rest - 1) / 26) letter = (char)('A' + (rest - 1) % 26) + letter;
+            return heading.Length == 0 ? firstWords.Length == 0 ? $"Column {letter}" : $"{letter}: {Shorten(firstWords)}"
+                : isOnlyOne ? heading : $"{heading} ({letter})";
+        }
+
+        /// <summary>The choice in a drop-down for words from "Type it".</summary>
+        public static string SameOnAll(string words) => $"On all labels: “{Shorten(OneLine(words))}”";
+
+        /// <summary>The line below the table.</summary>
+        public static string TypedOnAll(IReadOnlyList<string> words)
+        {
+            var quoted = words.Select(word => $"“{Shorten(OneLine(word))}”").ToList();
+            var all = quoted.Count == 1 ? quoted[0] : $"{string.Join(", ", quoted[..^1])} and {quoted[^1]}";
+            return $"{all} {(quoted.Count == 1 ? "is" : "are")} on all labels. You can change {(quoted.Count == 1 ? "it" : "them")} in {TypeIt}.";
+        }
+
+        private static string Shorten(string words) => words.Length <= 40 ? words : words[..(char.IsHighSurrogate(words[38]) ? 38 : 39)].TrimEnd() + "...";
+
+        /// <summary>A cell can have several lines.</summary>
+        public static string OneLine(string text) => string.Join(" ", text.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+        // What is wrong with a row.
+        public const string NothingInRow = "This row has nothing for the label.";
+        public const string DigitsLost = "Excel has lost some digits of this barcode. In Excel, format the column as Text and type the number again.";
+
+        /// <param name="wasNumber">The cell is a number and not a text.</param>
+        public static string DigitsMissing(int digits, int needed, bool wasNumber) =>
+            $"The barcode has only {digits} {(digits == 1 ? "digit" : "digits")}, but needs {needed}.{(wasNumber ? " Excel may have dropped a zero at the start." : "")}";
+
+        /// <param name="length">Of what is in the cell.</param>
+        public static string BarcodeInList(BarcodeKind kind, BarcodeProblem problem, int length) => problem switch
+        {
+            BarcodeProblem.NotOnlyDigits => "The barcode must have only digits, without spaces, letters or signs.",
+            BarcodeProblem.WrongLength => $"The barcode has {length} digits, but needs {ListCell.GetLength(kind)}.",
+            BarcodeProblem.WrongCheckDigit => "The last digit of the barcode doesn't match the others. Look for a mistake in the number.",
+            BarcodeProblem.LettersNotPossible => "The barcode has letters or signs that are not possible in Code 128.",
+            BarcodeProblem.TooLong when kind == BarcodeKind.Qr => "The text is too long for a QR code.",
+            BarcodeProblem.TooLong => $"The barcode is too long. It can have up to {Barcode.MaxCode128Length} letters and digits.",
+            BarcodeProblem.NoRoomBesidePicture => "There is no room for this barcode beside your picture.",
+            _ => "This label is too small for this barcode.",
+        };
+
+        public static string TooLongInList(string field) => $"“{field}” is too long for this label. Tick the row to print it shortened, with “...” at the end.";
+        public static string LettersMissingInList(string field) => $"This PC has no font for some letters in “{field}”. Tick the row to print empty boxes in their place.";
+        public static string CellHasError(string field) => $"Excel shows an error in “{field}”. Tick the row to print the label without it.";
+
+        public static string RowTitle(int number, string words) => words.Length > 0 ? Shorten(words) : $"Row {WholeNumber(number)}";
+
+        /// <summary>What a screen reader says for a row of the table.</summary>
+        public static string RowForReader(bool isTicked, IEnumerable<string> cells, string problem) =>
+            string.Join(", ", cells.Where(cell => cell.Length > 0).Prepend(isTicked ? RowIsTicked : RowIsNotTicked)) + (problem.Length > 0 ? $". {problem}" : "");
+
+        // The bar below the table.
+        public static string LeftOut(int count, string first) => count == 1 ? $"{first} was left out." : $"{Rows(count)} were left out.";
+
+        /// <param name="first">What the first row is called.</param>
+        public static string WhyLeftOut(int count, string first, string why, bool canOpenAgain)
+        {
+            var help = canOpenAgain ? $" You can correct it in Excel and then click {OpenAgain}." : "";
+            return count == 1 ? why + help : $"The first one is {first}: {why}{help}";
+        }
+
+        public static string PrintedWithProblem(int count) => $"{Rows(count)} {(count == 1 ? "has" : "have")} a problem, but will be printed.";
+        public static string ShowProblems(int count) => count == 1 ? "Show only this row" : "Show only these rows";
+        public const string ShowAllRows = "Show all rows";
+
+        // Beside the table.
+        public const string Preview = "Preview";
+        public const string FirstLabels = "Show the first labels";
+        public const string ChangeLook = "Change the look";
+        public const string LookOfAll = "The look of all labels";
+        public const string AboutLookOfAll = "Font, size, colours, picture and border are the same for every row. Here you see one of them.";
+        public const string BackToList = "Back to the list";
+        public const string PreviousRow = "Previous row";
+        public const string NextRow = "Next row";
+        public static string PrintLabels(int count) => $"Next: print {Labels(count)}";
+        public static string RowOf(int number, string words) => words.Length > 0 ? $"Row {WholeNumber(number)}: {Shorten(words)}" : $"Row {WholeNumber(number)}";
+
+        /// <summary>On the card of a saved label.</summary>
+        public static string ListWithRows(int rows) => $"List, {Rows(rows)}";
+
+        /// <summary>The bar in the Design step while a list is open.</summary>
+        public static string ListReady(string fileName, int rows) => $"{fileName}, {Rows(rows)}";
+
         // ---- The Look panel ----
 
         public const string WhatToChange = "What do you want to change?";
@@ -452,6 +611,13 @@ namespace LabelMakerPro
         public const string Print = "Print";
         public const string SaveAsPdf = "Save as PDF";
         public const string HowMany = "How many labels?";
+        public const string CopiesOfEach = "Copies of each label";
+
+        /// <summary>Too many labels from a list.</summary>
+        public static string TooManyCopies(int rows, int copies, int most) =>
+            $"{WholeNumber(rows)} {(rows == 1 ? "row" : "rows")} × {WholeNumber(copies)} copies are {WholeNumber(rows * copies)} labels. "
+            + $"The app can print {WholeNumber(most)} at once. Type {(most / rows == 1 ? "1" : $"a number up to {WholeNumber(most / rows)}")}, or untick some rows.";
+
         public const string PrintOutlines = "Print outlines around labels";
         public const string NotLiningUp = "Labels not lining up?";
         public const string AboutTestPage = "Print a test page on plain paper and hold it behind your label sheet.";

@@ -9,6 +9,7 @@
 - Searchable text in the PDF for the languages that are drawn as outlines.
 - A backup file with all saved labels and their pictures, to save and to read in again. See the risk about lost labels.
 - Folders for labels.
+- Excel lists: pictures from the list, several lists on one label, changing cells in the app, choosing the sheet of the file, a column for the number of copies.
 - A way to look at damaged label files, or to delete them. Until they are gone, no old picture copy is deleted.
 
 ## For the packaging milestone
@@ -28,7 +29,6 @@
 - **The size correction can't check the page:** if the user measures an old test page, printed with another correction, the result is wrong. The words in the dialog and on the page are the only help.
 - **One size correction for all printers:** who prints at home and in a shop has to turn it off and on.
 - **Printers that shrink the page to one side** and not to its middle: the size is right then, but the user has to move the labels too.
-- **Number of labels after opening another label:** if "Print outlines" is on in the Print step and the user then opens another saved label, the number of the label before stays, instead of one full sheet. The new label then also counts as changed. Found in M5B, it is from M5. `PrintView.Reset` turns the switch off, and that reads the old number.
 - **Own sizes with very many labels:** with 2,000 tiny labels the window stands still for about 8 seconds each time the preview changes.
 - **Language fonts can be missing:** some come with Windows only for its languages. Then the message about missing letters is shown.
 - **Chinese characters** look a little different in Japanese and Chinese. The app chooses by the other letters and the languages of Windows, which can be wrong for a text of only such characters.
@@ -36,6 +36,8 @@
 - **Shutting down Windows** may close the app without the question about unsaved work.
 - **Two windows of the app** with the same saved label: the last one that saves wins.
 - **Not tested in M5:** the real window of the Store, a real email app, a print to a real printer before the rating card, a full disk, high contrast, large text in Windows, other screen scales, a real screen reader.
+- **Not tested in M6:** lists saved by a real Excel (the test files were made with ClosedXML), a real drag and drop, a click on Cancel while a PDF of a list is made (it is ready too soon; tested in code only), a real printer, high contrast, large text in Windows, other screen scales, a real screen reader.
+- **An older app and labels with a list:** it doesn't show them, because their file has version 2. It says how many labels are not shown.
 - **Colour panels go up to the edge of the label.** If the printer shifts the page, a white line or a coloured edge on the next label can show.
 - **Unsaved own size:** closing the app while the boxes are open loses what is typed there. There is no question about it yet.
 - **Label text in the crash log:** the message of an error is logged after a filter. The filter removes text in quotes, paths and file names, but can't recognize other label text. Errors from reading Excel files are logged without their message.
@@ -48,5 +50,5 @@
 - **Edge of the paper:** many printers can't reach the outer 4 to 6 mm. The outer labels start at 4.76 mm on the Letter sheet and at 4.65 mm on the A4 sheet of 8, so a line at their edge can be cut off. The Print step says it before if something coloured is there. After printing the app says it only if words, a barcode or a picture are there, and only as well as the printer reports its margins.
 - **Scaling by the printer driver:** "fit to page" in the driver's own settings is not visible to the app. The reminder before printing warns about it, the 100 mm line on a test page shows it, and the size correction helps if the printer has no other setting.
 - **Thin barcodes** were read by software, not by a real scanner from paper. Label printers with 203 dpi are not tested.
-- **Large Excel files** are read into memory as a whole. There is no limit and no Cancel yet.
+- **Large Excel files** of up to 20 MB (100 MB unpacked) are read into memory as a whole. An 11 MB file took 4.5 seconds and up to about 540 MB.
 - **ClosedXML and what it brings in** also have to be checked for security problems before each release.

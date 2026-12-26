@@ -34,6 +34,13 @@ namespace LabelMakerPro
 
         /// <summary>There was not enough room for the size of the picture that the user has chosen.</summary>
         public bool IsPictureSmaller { get; init; }
+
+        /// <summary>No font on this PC has some of the letters of a field.</summary>
+        /// <param name="words">Those of this label.</param>
+        public bool IsMissing(LabelWords words, LabelField field) =>
+            // The word before the old price is drawn together with it.
+            !words.IsEmpty(field) && LabelDesign.PartsOf(field == LabelField.BeforeWord ? LabelField.OldPrice : field)
+                .Any(part => Texts.GetValueOrDefault(part) is { IsMissing: true });
     }
 
     /// <summary>The words of one field, with the look that they have now.</summary>

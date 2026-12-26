@@ -2,7 +2,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage;
 
 namespace LabelMakerPro
 {
@@ -27,7 +26,22 @@ namespace LabelMakerPro
         private LabelLooks _looks = new();
         private LabelSheet _sheet = SheetLists.A4[0];
 
-        public EditView() => InitializeComponent();
+        // Only while the look of a list is changed: the label shows one of its rows.
+        private LabelList? _list;
+        private ListRow? _row;
+        private LabelWords _typed = new();
+
+        public EditView()
+        {
+            InitializeComponent();
+            Source.Chosen += (_, usesList) =>
+            {
+                if (usesList) ListAsked?.Invoke(this, EventArgs.Empty);
+            };
+        }
+
+        /// <summary>The user wants to use a list, or to go back to it.</summary>
+        public event EventHandler? ListAsked;
 
         /// <summary>The user can or can't go on now.</summary>
         public event EventHandler? Changed;
@@ -38,8 +52,68 @@ namespace LabelMakerPro
         /// <summary>Call it when the user comes to this step.</summary>
         public void Start(LabelDesign design, LabelWords words, LabelLooks looks, LabelSheet sheet)
         {
-            (_design, _words, _looks, _sheet) = (design, words, looks, sheet);
-            MakeBoxes();
+            (_words, _list, _row) = (words, null, null);
+            Source.Show(false);
+            Show(design, looks, sheet);
+        }
+
+        /// <summary>For the look of all labels of a list. Nothing can be typed then.</summary>
+        /// <param name="words">What is in "Type it".</param>
+        /// <param name="row">The one to begin with.</param>
+        public void StartLook(LabelDesign design, LabelWords words, LabelLooks looks, LabelSheet sheet, LabelList list, ListRow row)
+        {
+            (_design, _sheet, _typed, _list) = (design, sheet, words, list);
+            UseRow(row);
+            Show(design, looks, sheet);
+        }
+
+        private void UseRow(ListRow row)
+        {
+            // The words are the same for every look.
+            var plan = new ListPlan(_list!, _design, _typed, LabelLook.Original, _sheet);
+            (_row, _words) = (row, plan.WordsOf(row));
+            RowText.Text = Messages.RowOf(row.Number, plan.TitleOf(row));
+            var index = _list!.PlaceOf(row);
+            PreviousRowButton.IsEnabled = index > 0;
+            NextRowButton.IsEnabled = index < _list.Rows.Count - 1;
+        }
+
+        private void OnPreviousRow(object sender, RoutedEventArgs e) => GoToRow(-1);
+
+        private void OnNextRow(object sender, RoutedEventArgs e) => GoToRow(1);
+
+        private void GoToRow(int step)
+        {
+            if (_list is null || _row is null) return;
+            UseRow(_list.Rows[_list.PlaceOf(_row) + step]);
+            ShowLabel();
+            ScreenReader.Say(this, RowText.Text);
+            // At the first or last row a button is off, and can't keep the keyboard.
+            var (button, other) = step > 0 ? (NextRowButton, PreviousRowButton) : (PreviousRowButton, NextRowButton);
+            if (!button.IsEnabled) other.Focus(FocusState.Programmatic);
+        }
+
+        public void FocusSource()
+        {
+            UpdateLayout();
+            Source.FocusChoice();
+        }
+
+        private void OnBackToList(object sender, RoutedEventArgs e) => ListAsked?.Invoke(this, EventArgs.Empty);
+
+        private void Show(LabelDesign design, LabelLooks looks, LabelSheet sheet)
+        {
+            (_design, _looks, _sheet) = (design, looks, sheet);
+            var isLook = _list is not null;
+            Heading.Text = isLook ? Messages.LookOfAll : Messages.FillIn;
+            Source.Visibility = Fields.Visibility = isLook ? Visibility.Collapsed : Visibility.Visible;
+            RowPart.Visibility = isLook ? Visibility.Visible : Visibility.Collapsed;
+            if (isLook)
+            {
+                Fields.Children.Clear();
+                _boxes.Clear();
+            }
+            else MakeBoxes();
             Look.Start(design, looks[design.Kind]);
             LookPart.ChangeView(null, 0, null, true);
             FieldsPart.ChangeView(null, 0, null, true);
@@ -54,7 +128,8 @@ namespace LabelMakerPro
         {
             // The boxes are new, and can only get the keyboard after their layout.
             UpdateLayout();
-            _boxes[_design.Fields[0]].FocusBox();
+            if (_list is not null) BackToListButton.Focus(FocusState.Programmatic);
+            else _boxes[_design.Fields[0]].FocusBox();
         }
 
         // ---- The fields ----
@@ -143,18 +218,13 @@ namespace LabelMakerPro
             foreach (var (field, box) in _boxes)
             {
                 if (field == _design.CodeField) ShowCodeNote(box, field, label.BarcodeProblem);
-                else box.ShowNote(NoteKind.Wrong, IsMissing(label, field) ? Messages.LettersMissing : LabelDesign.PartsOf(field).Any(label.TooLong.Contains) ? Messages.TextTooLong : "");
+                else box.ShowNote(NoteKind.Wrong, label.IsMissing(_words, field) ? Messages.LettersMissing : LabelDesign.PartsOf(field).Any(label.TooLong.Contains) ? Messages.TextTooLong : "");
             }
 
             CanGoOn = LabelLayout.HasContent(_design, _words, look)
                 && (_design.CodeField is null || label.BarcodeProblem is BarcodeProblem.None or BarcodeProblem.Empty);
             Changed?.Invoke(this, EventArgs.Empty);
         }
-
-        // The word before the old price is drawn together with it.
-        private bool IsMissing(DrawnLabel label, LabelField field) =>
-            !_words.IsEmpty(field) && LabelDesign.PartsOf(field == LabelField.BeforeWord ? LabelField.OldPrice : field)
-                .Any(part => label.Texts.GetValueOrDefault(part) is { IsMissing: true });
 
         private void ShowCodeNote(WordBox box, LabelField field, BarcodeProblem problem)
         {
@@ -205,13 +275,7 @@ namespace LabelMakerPro
         private static double Distance(MmRect box, MmPoint place) =>
             Math.Max(Math.Max(box.X - place.X, place.X - box.Right), Math.Max(0, Math.Max(box.Y - place.Y, place.Y - box.Bottom)));
 
-        // Accepts everything: without that there is no Drop to explain a refusal in.
-        private void OnDragOver(object sender, DragEventArgs e)
-        {
-            e.Handled = true;
-            e.AcceptedOperation = DataPackageOperation.Copy;
-            if (e.DragUIOverride is { } hint) hint.Caption = Messages.DropPicture;
-        }
+        private void OnDragOver(object sender, DragEventArgs e) => DroppedFiles.Accept(e, Messages.DropPicture);
 
         private async void OnDrop(object sender, DragEventArgs e)
         {
@@ -224,27 +288,9 @@ namespace LabelMakerPro
         /// <param name="letGo">Called as soon as the data is not needed any more: the other app waits for it.</param>
         internal async Task DropAsync(DataPackageView data, Action letGo)
         {
-            string[] paths = [];
-            try
-            {
-                if (data.Contains(StandardDataFormats.StorageItems))
-                {
-                    var items = await data.GetStorageItemsAsync();
-                    // Things from other apps, such as pictures in a mail, can have no path.
-                    paths = [.. items.OfType<StorageFile>().Select(file => file.Path).Where(path => path.Length > 0)];
-                }
-            }
-            catch (Exception ex)
-            {
-                CrashLog.Write(ex, "Drop picture", withMessage: false);
-            }
-            finally
-            {
-                letGo();
-            }
-
-            if (paths.Length == 1) await Look.UsePictureAsync(paths[0]);
-            else Look.ShowError(paths.Length > 1 ? Messages.OnePicture : Messages.PictureWrongKind);
+            var paths = await DroppedFiles.ReadAsync(data, letGo);
+            if (paths.Count == 1) await Look.UsePictureAsync(paths[0]);
+            else Look.ShowError(paths.Count > 1 ? Messages.OnePicture : Messages.PictureWrongKind);
         }
 
         // ---- The room on the screen ----

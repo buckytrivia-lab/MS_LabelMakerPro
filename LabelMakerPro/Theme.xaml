@@ -89,6 +89,9 @@
             <!-- Behind a good message and behind one about a problem, for text in TextBrush. -->
             <SolidColorBrush x:Key="SoftGoodBrush" Color="#E5F4EA" />
             <SolidColorBrush x:Key="SoftErrorBrush" Color="#FBEAEA" />
+            <!-- A row of a list that has a problem, and the words on it. -->
+            <SolidColorBrush x:Key="SoftWarningBrush" Color="#FDF0DC" />
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#8A4B00" />
             <!-- Buttons and boxes -->
             <SolidColorBrush x:Key="ControlFillBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ControlHoverBrush" Color="#EDF1F6" />
@@ -207,6 +210,9 @@
             <!-- Behind a good message and behind one about a problem, for text in TextBrush. -->
             <SolidColorBrush x:Key="SoftGoodBrush" Color="#1F3A2B" />
             <SolidColorBrush x:Key="SoftErrorBrush" Color="#45272B" />
+            <!-- A row of a list that has a problem, and the words on it. -->
+            <SolidColorBrush x:Key="SoftWarningBrush" Color="#453519" />
+            <SolidColorBrush x:Key="WarningTextBrush" Color="#F5BE6E" />
             <!-- Buttons and boxes -->
             <SolidColorBrush x:Key="ControlFillBrush" Color="#313640" />
             <SolidColorBrush x:Key="ControlHoverBrush" Color="#3A404B" />
@@ -326,6 +332,9 @@
             <!-- Behind a good message and behind one about a problem, for text in TextBrush. -->
             <SolidColorBrush x:Key="SoftGoodBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="SoftErrorBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <!-- A row of a list that has a problem, and the words on it. -->
+            <SolidColorBrush x:Key="SoftWarningBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="WarningTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <!-- Buttons and boxes -->
             <SolidColorBrush x:Key="ControlFillBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="ControlHoverBrush" Color="{ThemeResource SystemColorWindowColor}" />
